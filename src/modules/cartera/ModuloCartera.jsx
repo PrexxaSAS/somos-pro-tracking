@@ -626,14 +626,17 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
     // El upsert sobre un codigo existente es un update encubierto, y a quien
     // solo puede crear la base se lo rechaza: se inserta derecho y el codigo
     // repetido se avisa como lo que es.
-    const {error} = editando
-      ? await supabase.from('asesores').update(datos).eq('id',editando)
+    // Si la base no deja editar (RLS), el update no da error: solo no cambia
+    // ninguna fila. Por eso se pide la fila de vuelta y se revisa.
+    const {data: editada, error} = editando
+      ? await supabase.from('asesores').update(datos).eq('id',editando).select('id')
       : soloCrear
         ? await supabase.from('asesores').insert(datos)
         : await supabase.from('asesores').upsert(datos,{onConflict:'codigo'});
     if(error)showToast(error.code === '23505'
       ? `Ya existe un asesor con el codigo ${datos.codigo}`
       : "Error: "+error.message, "error");
+    else if(editando && !(editada||[]).length) showToast("No tienes permiso para editar este asesor","error");
     else{showToast("✓ Asesor guardado","success");setModNuevo(false);setEditando(null);setForm(vacio);cargar();}
     setCarg(false);
   };
