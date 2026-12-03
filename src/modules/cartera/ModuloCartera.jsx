@@ -586,10 +586,10 @@ export function ModalCortes({sede,onClose,showToast,onCambiar}) {
 // tampoco se lo permite (la politica asesores_cliente_insert le da insert y nada
 // mas); aqui se esconde lo que no puede hacer para que no descubra el limite
 // cuando ya escribio el formulario.
-export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}) {
-  // La auxiliar (soloCrear) crea asesores y edita los que tiene a su cargo
-  // (docs/cartera_asesores_cliente_editar.sql); no los borra ni los reasigna.
-  const puedeEditarFila = (a) => !soloCrear || (!!usuarioId && a.auxiliar_id === usuarioId);
+export function GestionAsesores({showToast, soloCrear = false}) {
+  // El cliente interno (soloCrear) crea y edita asesores, incluida su auxiliar
+  // responsable (docs/cartera_asesores_cliente_editar.sql); no los borra ni
+  // importa el CSV, que es un upsert masivo.
   const esMovil = useEsMovil();
   const [asesores, setAsesores] = useState([]);
   const [busq, setBusq] = useState('');
@@ -603,8 +603,8 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
   const [carg, setCarg] = useState(false);
   const fileRef = useRef(null);
   // Auxiliar responsable: la usuaria cliente interno que corrige los pedidos que
-  // logistica le devuelve a este asesor. Quien solo crea (la auxiliar) queda
-  // asignada sola al crear (lo hace la base).
+  // logistica le devuelve a este asesor. Si se crea sin elegirla, quien lo crea
+  // (si es cliente) queda asignada (lo hace la base).
   const [auxiliares, setAuxiliares] = useState([]);
   const nombreAuxiliar = (id) => auxiliares.find(u => u.id === id)?.nombre || '';
 
@@ -614,15 +614,20 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
   };
   useEffect(()=>{
     cargar();
-    if(!soloCrear) supabase.from('usuarios').select('id,nombre').eq('rol','cliente').order('nombre')
-      .then(({data})=>setAuxiliares(data||[]));
+    // El cliente no puede leer usuarios: la lista sale de una funcion de la base
+    // que solo da id y nombre. Si aun no existe, se lee la tabla (admin y cartera).
+    supabase.rpc('listar_auxiliares').then(async ({data, error})=>{
+      if(!error){ setAuxiliares(data||[]); return; }
+      const r = await supabase.from('usuarios').select('id,nombre').eq('rol','cliente').order('nombre');
+      setAuxiliares(r.data||[]);
+    });
   },[]);
 
   const guardar = async () => {
     if(!form.codigo||!form.nombre||!form.email){showToast("Completa todos los campos","error");return;}
     setCarg(true);
     const datos = {codigo:form.codigo.trim(),nombre:form.nombre.trim(),email:form.email.trim(),
-      ...(soloCrear ? {} : {auxiliar_id: form.auxiliar_id || null})};
+      auxiliar_id: form.auxiliar_id || null};
     // El upsert sobre un codigo existente es un update encubierto, y a quien
     // solo puede crear la base se lo rechaza: se inserta derecho y el codigo
     // repetido se avisa como lo que es.
@@ -705,7 +710,7 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
        asesores.filter(a=>`${a.codigo} ${a.nombre||''} ${a.email||''}`.toLowerCase().includes(busq.toLowerCase())).slice().sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es')).map(a=><div key={a.id} style={{display:'flex',alignItems:'center',gap:10,padding:'12px 13px',borderBottom:`1px solid ${T.color.divisor}`}}>
         <span style={{width:36,height:36,flexShrink:0,borderRadius:9,display:'grid',placeItems:'center',background:T.color.marcaSuave,color:T.color.marca,fontSize:11,fontWeight:700}}>{a.codigo}</span>
         <div style={{minWidth:0,flex:1}}><strong style={{fontSize:13}}>{a.nombre||'—'}</strong><div style={{fontSize:11.5,color:a.email?T.color.tinta3:T.color.ojo,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{a.email?<><Mail size={11} style={{verticalAlign:'middle',marginRight:3}}/>{a.email}</>:'✉ Sin correo'}</div></div>
-        {puedeEditarFila(a)&&<div style={{position:'relative'}}><button aria-label={`Opciones de ${a.nombre}`} onClick={()=>setMenuAsesor(menuAsesor===a.id?null:a.id)} style={{border:'none',background:'transparent',color:T.color.tinta3,fontSize:20,padding:5}}>···</button>
+        {<div style={{position:'relative'}}><button aria-label={`Opciones de ${a.nombre}`} onClick={()=>setMenuAsesor(menuAsesor===a.id?null:a.id)} style={{border:'none',background:'transparent',color:T.color.tinta3,fontSize:20,padding:5}}>···</button>
          {menuAsesor===a.id&&<div style={{...tarjeta,position:'absolute',right:0,top:'100%',zIndex:20,padding:5,minWidth:105,boxShadow:T.sombra.flotante}}><button onClick={()=>{setForm({codigo:a.codigo,nombre:a.nombre||'',email:a.email||'',auxiliar_id:a.auxiliar_id||''});setEditando(a.id);setModNuevo(true);setMenuAsesor(null);}} style={{...botonBarra,width:'100%',justifyContent:'center',border:'none'}}>Editar</button>{!soloCrear&&<button onClick={()=>{eliminar(a.id,a.nombre||a.codigo);setMenuAsesor(null);}} style={{...botonBarra,width:'100%',justifyContent:'center',border:'none',color:T.color.mal}}>Eliminar</button>}</div>}
         </div>}
        </div>)}
@@ -724,8 +729,8 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
           <th style={th}>Codigo</th>
           <th style={th}>Nombre</th>
           <th style={th}>Correo</th>
-          {!soloCrear && <th style={th}>Auxiliar</th>}
-          {(!soloCrear || asesores.some(puedeEditarFila)) && <th style={{...th, textAlign:"right"}}>Acciones</th>}
+          <th style={th}>Auxiliar</th>
+          <th style={{...th, textAlign:"right"}}>Acciones</th>
          </tr>
         </thead>
         <tbody>
@@ -736,16 +741,14 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
            <td style={td}>
             {a.email || <span style={{ color:T.color.ojo }}>Sin correo</span>}
            </td>
-           {!soloCrear && <td style={td}>{nombreAuxiliar(a.auxiliar_id) || <span style={{ color:T.color.tinta4 }}>Sin asignar</span>}</td>}
-           {(!soloCrear || asesores.some(puedeEditarFila)) && (
+           <td style={td}>{nombreAuxiliar(a.auxiliar_id) || <span style={{ color:T.color.tinta4 }}>Sin asignar</span>}</td>
+           {(
             <td style={{ ...td, textAlign:"right" }}>
              <div style={{ display:"inline-flex", gap:6, alignItems:"center" }}>
-              {puedeEditarFila(a) && (
               <button style={botonFila}
                onClick={()=>{setForm({codigo:a.codigo, nombre:a.nombre||"", email:a.email||"", auxiliar_id:a.auxiliar_id||""}); setEditando(a.id); setModNuevo(true);}}>
                Editar
               </button>
-              )}
               {!soloCrear && (
               <button title="Eliminar asesor" onClick={()=>eliminar(a.id, a.nombre||a.codigo)}
                style={{ ...iconoAccion, color:T.color.mal }}><Trash2 size={15}/></button>
@@ -780,11 +783,9 @@ export function GestionAsesores({showToast, soloCrear = false, usuarioId = null}
       <Texto label="Codigo del asesor" obligatorio mono valor={form.codigo} onChange={f("codigo")} placeholder="V001" />
       <Texto label="Nombre" valor={form.nombre} onChange={f("nombre")} placeholder="Juan Perez" />
       <Texto label="Correo" tipo="email" valor={form.email} onChange={f("email")} placeholder="juan.perez@prexxa.com.co" />
-      {!soloCrear && (
-       <Selector label="Auxiliar responsable" opcional valor={form.auxiliar_id} onChange={f("auxiliar_id")}
-        placeholder="Sin asignar"
-        opciones={auxiliares.map(u=>({ value:u.id, label:u.nombre }))} />
-      )}
+      <Selector label="Auxiliar responsable" opcional valor={form.auxiliar_id} onChange={f("auxiliar_id")}
+       placeholder="Sin asignar"
+       opciones={auxiliares.map(u=>({ value:u.id, label:u.nombre }))} />
      </ModalForm>
     )}
    </Pagina>
@@ -2902,7 +2903,7 @@ export function ModuloConsultas({showToast}) {
 export function ModuloCartera({ tab, user, showToast, setTab, onPedidosCambiaron }) {
  switch (tab) {
   case "cartera_sedes":     return <GestionSedes showToast={showToast}/>;
-  case "cartera_asesores":  return <GestionAsesores showToast={showToast} soloCrear={user?.rol === "cliente"} usuarioId={user?.id}/>;
+  case "cartera_asesores":  return <GestionAsesores showToast={showToast} soloCrear={user?.rol === "cliente"}/>;
   case "cartera_cargar":    return <CargarPedidos user={user} showToast={showToast} onCargado={()=>setTab("cartera_pedidos")} onPedidosCambiaron={onPedidosCambiaron}
                               onVerPedido={(n)=>{ pedidoPorBuscar = n; setTab("cartera_pedidos"); }}/>;
   case "cartera_pedidos":   return <GestionPedidos user={user} showToast={showToast} onPedidosCambiaron={onPedidosCambiaron}/>;
