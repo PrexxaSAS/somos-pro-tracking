@@ -68,12 +68,10 @@ export function usePedidoEditable({
  // que asignar. El formulario oculta esos campos y el guardado los deja en null, para
  // que ningun conductor figure moviendo un pedido que nunca salio con el.
  const sinTransporte = ESTADOS_SIN_DESPACHO.includes(estadoDesp);
- // Marcar o quitar "Solo facturar". El operador no ve el desplegable completo de
- // estado de despacho (es del admin), pero si puede poner un pedido en Solo
- // facturar; al quitarlo, el pedido vuelve a su estado de despacho anterior.
- const soloFacturar = estadoDesp === "solo_facturar";
- const ponerSoloFacturar = (si) => setEstadoDesp(si ? "solo_facturar"
-  : (ESTADOS_SIN_DESPACHO.includes(pedido.estado_despacho) ? "despachado" : (pedido.estado_despacho || "despachado")));
+ // Lo que va en la columna estado_despacho. Solo facturar y Cliente recoge van
+ // en la columna estado; en estado_despacho queda el que tenia.
+ const estadoDespachoGuardar = () => ESTADOS_SIN_DESPACHO.includes(estadoDesp)
+  ? (pedido.estado_despacho || "despachado") : estadoDesp;
  const conductoresActivos = conductores.filter(c=>c.activo!==false);
  const conductorHistorico = cond && !conductoresActivos.some(c=>String(c.id)===String(cond.id)) ? cond : null;
  const conductoresOpciones = conductorHistorico ? [conductorHistorico, ...conductoresActivos] : conductoresActivos;
@@ -163,8 +161,13 @@ export function usePedidoEditable({
     estado: nuevoEstado,
     ...(debeMarcarDespacho ? { fecha_despacho: fechaDespacho } : {}),
    } : {}),
+   // El operador elige el estado de despacho como el admin
+   // (docs/pedidos_operador_estado_despacho.sql). Solo se manda si cambio, para
+   // no tocar la columna sin necesidad.
+   ...(canAssign && !canEdit && estadoDespachoGuardar() !== (pedido.estado_despacho || "despachado")
+    ? { estado_despacho: estadoDespachoGuardar() } : {}),
    ...(canEdit ? {
-    estado_despacho: ESTADOS_SIN_DESPACHO.includes(estadoDesp) ? (pedido.estado_despacho || "despachado") : estadoDesp,
+    estado_despacho: estadoDespachoGuardar(),
     novedad,
     tipo: tipoModal,
     empresa_transporte: tipoModal==="empresa_transporte" ? (empTrans||c?.empresa||null) : null,
@@ -370,8 +373,6 @@ export function usePedidoEditable({
   puedeReasignar,
   reasignarConductor,
   sinTransporte,
-  soloFacturar,
-  ponerSoloFacturar,
   conductoresActivos,
   conductorHistorico,
   conductoresOpciones,

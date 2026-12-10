@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { P, CIUDADES as CIUDADES_BASE, ESTADOS_PEDIDO, estadoVisible, FILTROS_PROMESA, ESTADOS_SIN_DESPACHO, ROLES, ROLES_CARTERA, SEDES_DESTINO } from './Constants';
+import { P, CIUDADES as CIUDADES_BASE, ESTADOS_PEDIDO, estadoVisible, FILTROS_PROMESA, ESTADOS_SIN_DESPACHO, OPCIONES_ESTADO_DESPACHO, ROLES, ROLES_CARTERA, SEDES_DESTINO } from './Constants';
 import { Logo, Badge, Card, Btn, Field, Modal, Toast } from './Subcomponentes';
 import { supabase } from './supabase';
 import { descargarCSV, fileToBase64, abrirArchivoGuardado, leerTextoCsv, filasCsv } from './utils/files';
@@ -305,8 +305,6 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
   setCajas,
   estadoDesp,
   setEstadoDesp,
-  soloFacturar,
-  ponerSoloFacturar,
   novedad,
   setNovedad,
   tipoModal,
@@ -511,30 +509,21 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
      )}
      <Selector label="Estado de despacho" valor={estadoDesp} onChange={setEstadoDesp}
       deshabilitado={pedidoBloqueadoEdicion}
-      opciones={[
-       { value:"despachado", label:"Despachado" },
-       { value:"bloqueado", label:"Bloqueado cartera" },
-       { value:"novedad_despacho", label:"Despachado con novedad" },
-       { value:"solo_facturar", label:"Solo facturar (no se despacha)" },
-       { value:"cliente_recoge", label:"Cliente recoge (no se despacha)" },
-      ]} />
+      opciones={OPCIONES_ESTADO_DESPACHO} />
     </>
    )}
 
-   {/* El operador: conductor y, ademas, si el pedido solo se factura. */}
-   {canAssign && !canEdit && estadoDesp !== "cliente_recoge" && (
+   {/* El operador: conductor y estado de despacho (docs/pedidos_operador_estado_despacho.sql). */}
+   {canAssign && !canEdit && (
     <>
      <Seccion titulo="Transporte" />
-     <Selector label="Despacho" valor={soloFacturar ? "solo_facturar" : "despachar"}
-      onChange={v => ponerSoloFacturar(v === "solo_facturar")}
+     <Selector label="Estado de despacho" valor={estadoDesp} onChange={setEstadoDesp}
       deshabilitado={pedidoBloqueadoEdicion}
-      opciones={[
-       { value:"despachar", label:"Se despacha" },
-       { value:"solo_facturar", label:"Solo facturar (no se despacha)" },
-      ]} />
-     {soloFacturar ? (
+      opciones={OPCIONES_ESTADO_DESPACHO} />
+     {sinTransporte ? (
       <FranjaInfo>
-       Solo se factura: este pedido no lleva conductor ni transportadora. Si tenia uno asignado, se quita al guardar.
+       {estadoDesp === "cliente_recoge" ? "Recoge el cliente:" : "Solo se factura:"} este pedido no lleva
+       conductor ni transportadora. Si tenia uno asignado, se quita al guardar.
       </FranjaInfo>
      ) : tipoModal !== "paqueteria" && (
       <Selector label="Asignar conductor" valor={condId} onChange={setCondId}

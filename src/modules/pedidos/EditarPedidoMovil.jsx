@@ -4,7 +4,7 @@ import {
  Info, Lock, Map as IconoMapa, Minus, Phone, Plus, Search, UserCheck, UserPlus, X,
 } from 'lucide-react';
 import { T } from '../../design/tokens';
-import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO } from '../../Constants';
+import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO, OPCIONES_ESTADO_DESPACHO } from '../../Constants';
 import { usePedidoEditable } from './usePedidoEditable';
 import { leerFotos } from '../../utils/images';
 
@@ -389,22 +389,21 @@ export function EditarPedidoMovil({
      </div>
     )}
 
-    {/* Solo facturar: el pedido no se despacha (admin y operador). */}
-    {(canEdit || canAssign) && !bloqueado && e.estadoDesp !== "cliente_recoge" && (
-     <label style={{
-      display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", cursor: "pointer",
-      background: e.soloFacturar ? T.color.marcaSuave : T.color.superficie,
-      border: `1px solid ${e.soloFacturar ? T.color.marca : T.color.borde}`, borderRadius: T.radio.tarjeta,
-     }}>
-      <input type="checkbox" checked={e.soloFacturar} onChange={ev => e.ponerSoloFacturar(ev.target.checked)}
-       style={{ width: 18, height: 18, accentColor: T.color.marca, flexShrink: 0 }}/>
-      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-       <span style={{ fontSize: 14, fontWeight: 700 }}>Solo facturar</span>
-       <span style={{ fontSize: 12, color: T.color.tinta3 }}>
-        {e.soloFacturar ? "No se despacha: al guardar se quita el conductor o la transportadora" : "El pedido no se despacha, solo se factura"}
+    {/* Estado de despacho (admin y operador). Solo facturar y Cliente recoge
+        no se despachan: ocultan el conductor y lo quitan al guardar. */}
+    {(canEdit || canAssign) && !bloqueado && (
+     <Campo etiqueta="Estado de despacho"
+      ayuda={e.sinTransporte ? "No se despacha: al guardar se quita el conductor o la transportadora" : undefined}>
+      <div style={{ position: "relative" }}>
+       <span style={entrada}>
+        {OPCIONES_ESTADO_DESPACHO.find(o => o.value === e.estadoDesp)?.label || "Despachado"}
+        <ChevronDown size={16} style={{ color: T.color.tinta4, marginLeft: "auto" }} />
        </span>
-      </span>
-     </label>
+       <select value={e.estadoDesp} onChange={ev => e.setEstadoDesp(ev.target.value)} style={selectInvisible}>
+        {OPCIONES_ESTADO_DESPACHO.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+       </select>
+      </div>
+     </Campo>
     )}
 
     {/* Transporte: se elige cuando falta, y queda bloqueado en transito. */}
