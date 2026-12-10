@@ -68,6 +68,12 @@ export function usePedidoEditable({
  // que asignar. El formulario oculta esos campos y el guardado los deja en null, para
  // que ningun conductor figure moviendo un pedido que nunca salio con el.
  const sinTransporte = ESTADOS_SIN_DESPACHO.includes(estadoDesp);
+ // Marcar o quitar "Solo facturar". El operador no ve el desplegable completo de
+ // estado de despacho (es del admin), pero si puede poner un pedido en Solo
+ // facturar; al quitarlo, el pedido vuelve a su estado de despacho anterior.
+ const soloFacturar = estadoDesp === "solo_facturar";
+ const ponerSoloFacturar = (si) => setEstadoDesp(si ? "solo_facturar"
+  : (ESTADOS_SIN_DESPACHO.includes(pedido.estado_despacho) ? "despachado" : (pedido.estado_despacho || "despachado")));
  const conductoresActivos = conductores.filter(c=>c.activo!==false);
  const conductorHistorico = cond && !conductoresActivos.some(c=>String(c.id)===String(cond.id)) ? cond : null;
  const conductoresOpciones = conductorHistorico ? [conductorHistorico, ...conductoresActivos] : conductoresActivos;
@@ -364,6 +370,8 @@ export function usePedidoEditable({
   puedeReasignar,
   reasignarConductor,
   sinTransporte,
+  soloFacturar,
+  ponerSoloFacturar,
   conductoresActivos,
   conductorHistorico,
   conductoresOpciones,

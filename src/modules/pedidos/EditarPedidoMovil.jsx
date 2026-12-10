@@ -389,6 +389,24 @@ export function EditarPedidoMovil({
      </div>
     )}
 
+    {/* Solo facturar: el pedido no se despacha (admin y operador). */}
+    {(canEdit || canAssign) && !bloqueado && e.estadoDesp !== "cliente_recoge" && (
+     <label style={{
+      display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", cursor: "pointer",
+      background: e.soloFacturar ? T.color.marcaSuave : T.color.superficie,
+      border: `1px solid ${e.soloFacturar ? T.color.marca : T.color.borde}`, borderRadius: T.radio.tarjeta,
+     }}>
+      <input type="checkbox" checked={e.soloFacturar} onChange={ev => e.ponerSoloFacturar(ev.target.checked)}
+       style={{ width: 18, height: 18, accentColor: T.color.marca, flexShrink: 0 }}/>
+      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+       <span style={{ fontSize: 14, fontWeight: 700 }}>Solo facturar</span>
+       <span style={{ fontSize: 12, color: T.color.tinta3 }}>
+        {e.soloFacturar ? "No se despacha: al guardar se quita el conductor o la transportadora" : "El pedido no se despacha, solo se factura"}
+       </span>
+      </span>
+     </label>
+    )}
+
     {/* Transporte: se elige cuando falta, y queda bloqueado en transito. */}
     {!e.sinTransporte && (bloqueado ? (
      <section style={{

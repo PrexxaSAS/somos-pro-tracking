@@ -305,6 +305,8 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
   setCajas,
   estadoDesp,
   setEstadoDesp,
+  soloFacturar,
+  ponerSoloFacturar,
   novedad,
   setNovedad,
   tipoModal,
@@ -519,12 +521,26 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
     </>
    )}
 
-   {canAssign && !canEdit && !sinTransporte && tipoModal !== "paqueteria" && (
+   {/* El operador: conductor y, ademas, si el pedido solo se factura. */}
+   {canAssign && !canEdit && estadoDesp !== "cliente_recoge" && (
     <>
      <Seccion titulo="Transporte" />
-     <Selector label="Asignar conductor" valor={condId} onChange={setCondId}
-      placeholder="Sin asignar" deshabilitado={pedidoBloqueadoEdicion}
-      opciones={conductoresOpciones.map(c=>({ value:c.id, label:`${c.nombre} - ${c.placa||""}` }))} />
+     <Selector label="Despacho" valor={soloFacturar ? "solo_facturar" : "despachar"}
+      onChange={v => ponerSoloFacturar(v === "solo_facturar")}
+      deshabilitado={pedidoBloqueadoEdicion}
+      opciones={[
+       { value:"despachar", label:"Se despacha" },
+       { value:"solo_facturar", label:"Solo facturar (no se despacha)" },
+      ]} />
+     {soloFacturar ? (
+      <FranjaInfo>
+       Solo se factura: este pedido no lleva conductor ni transportadora. Si tenia uno asignado, se quita al guardar.
+      </FranjaInfo>
+     ) : tipoModal !== "paqueteria" && (
+      <Selector label="Asignar conductor" valor={condId} onChange={setCondId}
+       placeholder="Sin asignar" deshabilitado={pedidoBloqueadoEdicion}
+       opciones={conductoresOpciones.map(c=>({ value:c.id, label:`${c.nombre} - ${c.placa||""}` }))} />
+     )}
     </>
    )}
 
