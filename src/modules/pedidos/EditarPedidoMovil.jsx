@@ -4,7 +4,7 @@ import {
  Info, Lock, Map as IconoMapa, Minus, Phone, Plus, Search, UserCheck, UserPlus, X,
 } from 'lucide-react';
 import { T } from '../../design/tokens';
-import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO } from '../../Constants';
+import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO, OPCIONES_ESTADO_DESPACHO } from '../../Constants';
 import { usePedidoEditable } from './usePedidoEditable';
 import { leerFotos } from '../../utils/images';
 
@@ -387,6 +387,23 @@ export function EditarPedidoMovil({
       <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
       <span style={{ whiteSpace: "pre-line" }}><b>Notas:</b> {pedido.notas}</span>
      </div>
+    )}
+
+    {/* Estado de despacho (admin y operador). Solo facturar y Cliente recoge
+        no se despachan: ocultan el conductor y lo quitan al guardar. */}
+    {(canEdit || canAssign) && !bloqueado && (
+     <Campo etiqueta="Estado de despacho"
+      ayuda={e.sinTransporte ? "No se despacha: al guardar se quita el conductor o la transportadora" : undefined}>
+      <div style={{ position: "relative" }}>
+       <span style={entrada}>
+        {OPCIONES_ESTADO_DESPACHO.find(o => o.value === e.estadoDesp)?.label || "Despachado"}
+        <ChevronDown size={16} style={{ color: T.color.tinta4, marginLeft: "auto" }} />
+       </span>
+       <select value={e.estadoDesp} onChange={ev => e.setEstadoDesp(ev.target.value)} style={selectInvisible}>
+        {OPCIONES_ESTADO_DESPACHO.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+       </select>
+      </div>
+     </Campo>
     )}
 
     {/* Transporte: se elige cuando falta, y queda bloqueado en transito. */}

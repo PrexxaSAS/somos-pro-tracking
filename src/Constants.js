@@ -65,6 +65,16 @@ export const FILTROS_PROMESA = { fuera_promesa: "Fuera de promesa", en_riesgo: "
 // transportadora, asi que no cuentan como activos, vencidos ni en riesgo.
 export const ESTADOS_SIN_DESPACHO = ["solo_facturar", "cliente_recoge"];
 
+// Estados de despacho que se eligen al editar un pedido (admin y operador).
+// Solo facturar y Cliente recoge se guardan como estado del pedido.
+export const OPCIONES_ESTADO_DESPACHO = [
+ { value:"despachado", label:"Despachado" },
+ { value:"bloqueado", label:"Bloqueado cartera" },
+ { value:"novedad_despacho", label:"Despachado con novedad" },
+ { value:"solo_facturar", label:"Solo facturar (no se despacha)" },
+ { value:"cliente_recoge", label:"Cliente recoge (no se despacha)" },
+];
+
 export const ROLES = {
  admin:     "Administrador",
  operador:   "Operador",
