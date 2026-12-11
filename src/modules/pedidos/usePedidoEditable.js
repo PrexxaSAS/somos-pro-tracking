@@ -21,7 +21,9 @@ export function usePedidoEditable({
  const [condId,   setCondId]   = useState(pedido.conductor_id||"") ;
  const [direccion, setDireccion] = useState(pedido.direccion||"");
  const [cajas,   setCajas]   = useState(numTexto(pedido.cajas));
- const [estadoDesp, setEstadoDesp] = useState(ESTADOS_SIN_DESPACHO.includes(pedido.estado) ? pedido.estado : (pedido.estado_despacho||"despachado"));
+ // "Bloqueado cartera" ya no existe: el pedido que lo tenia se abre como Despachado.
+ const [estadoDesp, setEstadoDesp] = useState(ESTADOS_SIN_DESPACHO.includes(pedido.estado) ? pedido.estado
+  : (pedido.estado_despacho && pedido.estado_despacho !== "bloqueado" ? pedido.estado_despacho : "despachado"));
  const [novedad,  setNovedad]  = useState(pedido.novedad||false);
  const [tipoModal, setTipoModal] = useState(pedido.tipo||"propio");
  const [facturaEdit, setFacturaEdit] = useState(pedido.factura||"");
