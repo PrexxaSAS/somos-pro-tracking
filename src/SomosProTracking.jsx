@@ -6333,6 +6333,7 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
   todos: enRango.length,
   activos: enRango.filter(esActivo).length,
   en_preparacion: enRango.filter(p => estadoVisible(p) === "en_preparacion").length,
+  en_transito: enRango.filter(p => p.estado === "en_transito").length,
   entregados: enRango.filter(p => p.estado === "entregado").length,
   novedades: enRango.filter(p => p.estado === "novedad" || p.novedad).length,
  };
@@ -6341,6 +6342,7 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
   if (ciudadF && p.ciudad_nombre !== ciudadF) return false;
   if (filtro === "activos" && !esActivo(p)) return false;
   if (filtro === "en_preparacion" && estadoVisible(p) !== "en_preparacion") return false;
+  if (filtro === "en_transito" && p.estado !== "en_transito") return false;
   if (filtro === "entregados" && p.estado !== "entregado") return false;
   if (filtro === "novedades" && !(p.estado === "novedad" || p.novedad)) return false;
   const q = busq.trim().toLowerCase();
@@ -6427,6 +6429,7 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
     kpi("todos", "Total pedidos", T.color.tinta),
     kpi("activos", "Activos", T.color.marca),
     kpi("en_preparacion", "En preparacion", T.estado.en_preparacion),
+    kpi("en_transito", "En tránsito", T.estado.en_transito),
     kpi("entregados", "Entregados", T.color.bienPunto),
     kpi("novedades", "Novedades", T.color.malPunto),
    ]}/>
