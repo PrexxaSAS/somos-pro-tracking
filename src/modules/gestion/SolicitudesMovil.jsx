@@ -134,7 +134,9 @@ function Adjunto({ etiqueta, icono: Icono = Paperclip, cta, nombre, onArchivo, a
 // Busca entre los pedidos que el usuario puede ver. Si el que busca no esta
 // (un pedido viejo, o de otra fuente), puede usar lo que escribio tal cual:
 // el campo siempre fue de texto libre.
-export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, onClose }) {
+// campo="factura" elige por factura (solo pedidos que la tienen). Cada fila
+// muestra el numero y debajo, en pequeno, el cliente.
+export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, onClose, campo = "id" }) {
  const [dentro, setDentro] = useState(false);
  const [busq, setBusq] = useState("");
  useEffect(() => { const id = requestAnimationFrame(() => setDentro(true)); return () => cancelAnimationFrame(id); }, []);
@@ -147,8 +149,9 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
 
  const q = busq.trim().toLowerCase();
  const lista = useMemo(() => pedidos
+  .filter(p => campo === "id" || String(p[campo] || "").trim())
   .filter(p => !q || [p.id, p.guia_interna, p.factura, p.cliente].some(v => String(v || "").toLowerCase().includes(q)))
-  .slice(0, 80), [pedidos, q]);
+  .slice(0, 80), [pedidos, q, campo]);
 
  return (
   <div onClick={cerrar} style={{ position: "fixed", inset: 0, zIndex: 145, background: dentro ? "rgba(23,20,31,.35)" : "rgba(23,20,31,0)", transition: "background .18s ease" }}>
@@ -159,10 +162,10 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
    }}>
     <div style={{ flexShrink: 0, padding: "10px 16px 12px", display: "flex", flexDirection: "column", gap: 12, borderBottom: `1px solid ${T.color.divisor}` }}>
      <span style={{ width: 40, height: 4, borderRadius: 2, background: T.color.tenue, margin: "0 auto" }} />
-     <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>Elegir pedido</span>
+     <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>{campo === "factura" ? "Elegir factura" : "Elegir pedido"}</span>
      <div style={{ position: "relative" }}>
       <Search size={16} style={{ position: "absolute", left: 12, top: 14, color: T.color.placeholder }} />
-      <input value={busq} onChange={e => setBusq(e.target.value)} autoFocus placeholder="Pedido, guia, factura o destinatario"
+      <input value={busq} onChange={e => setBusq(e.target.value)} autoFocus placeholder={campo === "factura" ? "Factura, pedido o cliente" : "Pedido, factura o cliente"}
        style={{ width: "100%", boxSizing: "border-box", height: 44, padding: "0 12px 0 36px", background: T.color.superficie2, border: `1px solid ${T.color.borde2}`, borderRadius: 12, fontSize: 16, fontFamily: "inherit", color: T.color.tinta, outline: "none" }} />
      </div>
     </div>
@@ -180,22 +183,18 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
       <div style={{ padding: "36px 8px", textAlign: "center", fontSize: 13.5, color: T.color.tinta3 }}>No hay pedidos para elegir. Escribe el numero arriba.</div>
      )}
      {!onEscrito && q && lista.length === 0 && (
-      <div style={{ padding: "36px 8px", textAlign: "center", fontSize: 13.5, color: T.color.tinta3 }}>Ningun pedido coincide. Si el pedido no esta en QTracking, cierra esta lista y marca la casilla del formulario.</div>
+      <div style={{ padding: "36px 8px", textAlign: "center", fontSize: 13.5, color: T.color.tinta3 }}>{campo === "factura" ? "Ninguna factura coincide" : "Ningun pedido coincide"}. Si el pedido no esta en QTracking, cierra esta lista y marca la casilla del formulario.</div>
      )}
      {lista.map(p => {
-      const sel = String(p.id) === String(seleccionado);
+      const sel = String(p[campo]) === String(seleccionado);
       return (
        <button key={p.id} onClick={() => { onElegir(p); cerrar(); }} style={{
         display: "flex", flexDirection: "column", gap: 2, minHeight: 56, width: "100%", padding: "9px 0", border: "none",
         borderBottom: `1px solid ${T.color.divisor}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
        }}>
-        <span style={{ display: "flex", gap: 8, alignItems: "baseline", width: "100%" }}>
-         <span style={{ fontSize: 14, fontWeight: 700, color: sel ? T.color.marca : T.color.tinta }}>{p.id}</span>
-         {p.guia_interna && p.guia_interna !== p.id && <span style={{ fontFamily: T.fuente.mono, fontSize: 11.5, color: T.color.tinta4 }}>{p.guia_interna}</span>}
-         {p.factura && <span style={{ marginLeft: "auto", fontFamily: T.fuente.mono, fontSize: 11.5, color: T.color.tinta3 }}>{p.factura}</span>}
-        </span>
-        <span style={{ fontSize: 12.5, color: T.color.tinta3, width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-         {[p.cliente, p.ciudad_nombre].filter(Boolean).join(" · ")}
+        <span style={{ fontSize: 14, fontWeight: 700, fontFamily: T.fuente.mono, color: sel ? T.color.marca : T.color.tinta }}>{p[campo]}</span>
+        <span style={{ fontSize: 12, color: T.color.tinta3, width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+         {p.cliente || "Sin nombre"}
         </span>
        </button>
       );
@@ -206,13 +205,13 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
  );
 }
 
-function BotonPedido({ valor, pedidos, onClick }) {
- const p = pedidos.find(x => String(x.id) === String(valor));
+function BotonPedido({ valor, pedidos, onClick, campo = "id", texto = "Elegir pedido" }) {
+ const p = pedidos.find(x => String(x[campo]) === String(valor));
  return (
   <button type="button" onClick={onClick} style={{ ...entrada, cursor: "pointer", textAlign: "left", color: valor ? T.color.tinta : T.color.placeholder }}>
    <FileText size={16} style={{ color: T.color.tinta4, flexShrink: 0 }} />
    <span style={corta}>
-    {valor ? <><span style={{ fontFamily: T.fuente.mono, fontSize: 14 }}>{valor}</span>{p?.cliente ? ` · ${p.cliente}` : ""}</> : "Elegir pedido"}
+    {valor ? <><span style={{ fontFamily: T.fuente.mono, fontSize: 14 }}>{valor}</span>{p?.cliente ? ` · ${p.cliente}` : ""}</> : texto}
    </span>
    <ChevronDown size={16} style={{ color: T.color.tinta4, flexShrink: 0 }} />
   </button>
@@ -434,9 +433,12 @@ export function FormRecogidaMovil({
 // se elige de la lista; solo con la casilla "El pedido no esta en QTracking" se
 // escribe a mano (form.no_registrado, no se guarda).
 export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], editando = false, onEnviar, onClose }) {
- const [hoja, setHoja] = useState(false);
+ const [hoja, setHoja] = useState(null);
  const f = k => v => setForm(p => ({ ...p, [k]: v }));
- const elegirPedido = (p) => setForm(x => ({ ...x, pedido_ref: String(p.id), factura: p.factura || x.factura }));
+ // Elegir pedido o factura llena los dos: siempre quedan del mismo pedido.
+ const elegirPedido = (p) => setForm(x => ({ ...x, pedido_ref: String(p.id), factura: p.factura || "" }));
+ const pedSel = pedidos.find(p => String(p.id) === String(form.pedido_ref));
+ const sinFactura = pedSel && !String(pedSel.factura || "").trim();
  const largo = (form.descripcion || "").length;
  return (
   <Pantalla titulo={editando ? "Editar PQRS" : "Nueva PQRS"}
@@ -451,7 +453,7 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
    <Campo etiqueta="Pedido" obligatorio>
     {form.no_registrado
      ? <Texto valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="Numero del pedido" mono />
-     : <BotonPedido valor={form.pedido_ref} pedidos={pedidos} onClick={() => setHoja(true)} />}
+     : <BotonPedido valor={form.pedido_ref} pedidos={pedidos} onClick={() => setHoja("id")} />}
    </Campo>
    <label style={{
     display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: T.radio.control, cursor: "pointer",
@@ -460,12 +462,14 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
     color: form.no_registrado ? T.color.ojo : T.color.tinta2, fontSize: 13.5, fontWeight: 500,
    }}>
     <input type="checkbox" checked={!!form.no_registrado}
-     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "" }))}
+     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "", factura: "" }))}
      style={{ width: 18, height: 18, accentColor: T.color.ojoPunto, flexShrink: 0 }} />
     El pedido no esta en QTracking
    </label>
-   <Campo etiqueta="N° factura" obligatorio>
-    <Texto valor={form.factura} onChange={f("factura")} placeholder="FAC-2200" mono />
+   <Campo etiqueta="N° factura" obligatorio={!sinFactura} ayuda={sinFactura ? "El pedido todavia no tiene factura." : null}>
+    {form.no_registrado
+     ? <Texto valor={form.factura} onChange={f("factura")} placeholder="Numero de la factura" mono />
+     : !sinFactura && <BotonPedido valor={form.factura} pedidos={pedidos} campo="factura" texto="Elegir factura" onClick={() => setHoja("factura")} />}
    </Campo>
 
    <Seccion>Detalle</Seccion>
@@ -474,8 +478,8 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
    </Campo>
 
    {hoja && (
-    <HojaPedidos pedidos={pedidos} seleccionado={form.pedido_ref} onElegir={elegirPedido}
-     onClose={() => setHoja(false)} />
+    <HojaPedidos pedidos={pedidos} campo={hoja} seleccionado={hoja === "factura" ? form.factura : form.pedido_ref} onElegir={elegirPedido}
+     onClose={() => setHoja(null)} />
    )}
   </Pantalla>
  );

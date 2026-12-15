@@ -193,18 +193,21 @@ export function Texto({ label, valor, onChange, placeholder, obligatorio, opcion
 // escribe el numero a mano. Al elegirlo, onElegirPedido recibe el pedido
 // completo para que el formulario llene otros campos con el.
 // Con estricto, lo escrito solo busca: el valor queda vacio hasta que se elige
-// un pedido de la lista.
-export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = [], onElegirPedido, obligatorio, opcional, ayuda, placeholder = "Elige o escribe el pedido", estricto = false }) {
+// un pedido de la lista. campo="factura" elige por factura (solo pedidos que la
+// tienen). La lista muestra el numero y debajo, en pequeno, el cliente.
+export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = [], onElegirPedido, obligatorio, opcional, ayuda, placeholder = "Elige o escribe el pedido", estricto = false, campo = "id", deshabilitado = false }) {
  const [abierto, setAbierto] = useState(false);
  const [busqueda, setBusqueda] = useState(String(valor || ""));
- const elegido = pedidos.some(p => String(p.id) === String(valor));
+ const opciones = campo === "id" ? pedidos : pedidos.filter(p => String(p[campo] || "").trim());
+ const elegido = Boolean(String(valor || "").trim()) && opciones.some(p => String(p[campo]) === String(valor));
  useEffect(() => { if (estricto && elegido) setBusqueda(String(valor)); }, [estricto, elegido, valor]);
  const texto = estricto ? busqueda : (valor || "");
  const q = String(texto).trim().toLowerCase();
- const lista = elegido ? [] : pedidos
+ const lista = elegido ? [] : opciones
   .filter(p => !q || [p.id, p.guia_interna, p.factura, p.cliente].some(v => String(v || "").toLowerCase().includes(q)))
   .slice(0, 8);
- const elegir = (p) => { setBusqueda(String(p.id)); onChange(String(p.id)); if (onElegirPedido) onElegirPedido(p); setAbierto(false); };
+ const nombre = campo === "factura" ? "factura" : "pedido";
+ const elegir = (p) => { setBusqueda(String(p[campo])); onChange(String(p[campo])); if (onElegirPedido) onElegirPedido(p); setAbierto(false); };
  const escribir = (v) => {
   if (estricto) { setBusqueda(v); if (valor) onChange(""); }
   else onChange(v);
@@ -215,6 +218,7 @@ export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = 
    <div style={{ position: "relative" }}>
     <input
      value={texto}
+     disabled={deshabilitado}
      onChange={e => escribir(e.target.value)}
      placeholder={placeholder}
      onFocus={e => { setAbierto(true); e.target.style.borderColor = T.color.marca; e.target.style.boxShadow = `0 0 0 3px ${T.color.marcaSuave}`; }}
@@ -223,7 +227,7 @@ export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = 
     <ChevronDown size={16} style={{ position: "absolute", right: 12, top: 12, color: T.color.tinta4, pointerEvents: "none" }} />
     {/* Se abre siempre, aunque no haya pedidos: asi se ve que el campo es un
         desplegable y por que esta vacio, como la hoja del celular. */}
-    {abierto && !elegido && (
+    {abierto && !elegido && !deshabilitado && (
      <div style={{
       position: "absolute", top: 44, left: 0, right: 0, zIndex: 30, maxHeight: 280, overflowY: "auto",
       background: T.color.superficie, border: `1px solid ${T.color.borde}`, borderRadius: T.radio.control,
@@ -232,7 +236,7 @@ export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = 
       {lista.length === 0 && (
        <div style={{ padding: "14px 10px", fontSize: 13, color: T.color.tinta3, textAlign: "center", lineHeight: 1.45 }}>
         {estricto
-         ? (pedidos.length === 0 ? "No hay pedidos para elegir." : "Ningun pedido coincide. Si el pedido no esta en QTracking, marca la casilla de abajo.")
+         ? (opciones.length === 0 ? `No hay ${nombre}s para elegir.` : `${nombre === "factura" ? "Ninguna factura coincide" : "Ningun pedido coincide"}. Si el pedido no esta en QTracking, marca la casilla de abajo.`)
          : pedidos.length === 0
          ? "No hay pedidos para elegir. Escribe el numero del pedido."
          : `Ningun pedido coincide. Se usara "${String(valor || "").trim()}" tal como lo escribiste.`}
@@ -245,13 +249,9 @@ export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = 
        }}
         onMouseEnter={e => { e.currentTarget.style.background = T.color.superficie2; }}
         onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
-        <span style={{ display: "flex", gap: 8, alignItems: "baseline", width: "100%" }}>
-         <span style={{ fontSize: 13, fontWeight: 700, color: T.color.tinta, fontFamily: T.fuente.mono }}>{p.id}</span>
-         {p.guia_interna && p.guia_interna !== p.id && <span style={{ fontFamily: T.fuente.mono, fontSize: 11.5, color: T.color.tinta4 }}>{p.guia_interna}</span>}
-         {p.factura && <span style={{ marginLeft: "auto", fontFamily: T.fuente.mono, fontSize: 11.5, color: T.color.tinta3 }}>{p.factura}</span>}
-        </span>
-        <span style={{ fontSize: 12, color: T.color.tinta3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%" }}>
-         {[p.cliente, p.ciudad_nombre].filter(Boolean).join(" · ")}
+        <span style={{ fontSize: 13, fontWeight: 700, color: T.color.tinta, fontFamily: T.fuente.mono }}>{p[campo]}</span>
+        <span style={{ fontSize: 11.5, color: T.color.tinta3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%" }}>
+         {p.cliente || "Sin nombre"}
         </span>
        </button>
       ))}
