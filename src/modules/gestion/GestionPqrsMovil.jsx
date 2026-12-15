@@ -39,7 +39,7 @@ function Fila({ etiqueta, valor, mono, ambar }) {
 export function GestionPqrsMovil({
  item, onClose, onCerrar, onReabrir, onSoporte, showToast, puedeGestionar = true, esAdmin = false,
  usuarioId, puedeEscribir = false, borrador = "", setBorrador, onCambio, onCargado, hayObservaciones = 0,
- pedidos = [], conductores = [], noRegistrado = false,
+ pedidos = [], conductores = [], noRegistrado = false, facturaNoRegistrada = false,
 }) {
  const cerrada = item.estado === "cerrada" || item.estado === "rechazada";
  const yaGestionada = Boolean((item.respuesta || "").trim() || item.fecha_gestion || item.gestionado_por);
@@ -89,7 +89,9 @@ export function GestionPqrsMovil({
       </div>
       <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, whiteSpace: "pre-line" }}>{item.descripcion || item.motivo}</span>
      </div>
-     <Fila etiqueta="Factura" valor={item.factura || "—"} mono />
+     <Fila etiqueta="Factura" valor={facturaNoRegistrada
+      ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{item.factura}<EtiquetaNoRegistrado que="factura" /></span>
+      : (item.factura || "—")} mono />
      <Fila etiqueta="Pedido" valor={noRegistrado
       ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{item.pedido_ref}<EtiquetaNoRegistrado /></span>
       : (item.pedido_ref || "—")} mono />

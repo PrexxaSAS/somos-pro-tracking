@@ -40,12 +40,23 @@ export function refsPedidos(pedidos = []) {
 // coincide con ningun pedido. Si despues el pedido se carga, deja de marcarse.
 export const pedidoNoRegistrado = (pqrs, refs) => Boolean(norm(pqrs?.pedido_ref)) && !refs.has(norm(pqrs.pedido_ref));
 
-export function EtiquetaNoRegistrado() {
+// Facturas de los pedidos cargados.
+export function facturasPedidos(pedidos = []) {
+ const s = new Set();
+ pedidos.forEach(p => { if (norm(p.factura)) s.add(norm(p.factura)); });
+ return s;
+}
+
+// La PQRS se radico marcando "La factura tampoco esta en QTracking".
+export const facturaNoRegistrada = (pqrs, facturas) => Boolean(norm(pqrs?.factura)) && !facturas.has(norm(pqrs.factura));
+
+export function EtiquetaNoRegistrado({ que = "pedido" }) {
+ const factura = que === "factura";
  return (
-  <span title="El pedido de esta PQRS no esta en QTracking" style={{
+  <span title={factura ? "La factura de esta PQRS no esta en QTracking" : "El pedido de esta PQRS no esta en QTracking"} style={{
    display: "inline-flex", alignItems: "center", fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap",
    padding: "1px 7px", borderRadius: T.radio.pastilla, background: T.color.ojoSuave, color: T.color.ojo,
-  }}>Pedido no registrado</span>
+  }}>{factura ? "Factura no registrada" : "Pedido no registrado"}</span>
  );
 }
 

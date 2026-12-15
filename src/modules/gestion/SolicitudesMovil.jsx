@@ -429,6 +429,21 @@ export function FormRecogidaMovil({
 }
 
 // ── 25c: PQRS ───────────────────────────────────────────────────────────────
+function CasillaReferencia({ marcada, onChange, children }) {
+ return (
+  <label style={{
+   display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: T.radio.control, cursor: "pointer",
+   border: `1px solid ${marcada ? T.color.ojoPunto : T.color.borde2}`,
+   background: marcada ? T.color.ojoSuave : T.color.superficie,
+   color: marcada ? T.color.ojo : T.color.tinta2, fontSize: 13.5, fontWeight: 500,
+  }}>
+   <input type="checkbox" checked={marcada} onChange={e => onChange(e.target.checked)}
+    style={{ width: 18, height: 18, accentColor: T.color.ojoPunto, flexShrink: 0 }} />
+   {children}
+  </label>
+ );
+}
+
 // Pedido y factura siguen siendo obligatorios, como en el escritorio. El pedido
 // se elige de la lista; solo con la casilla "El pedido no esta en QTracking" se
 // escribe a mano (form.no_registrado, no se guarda).
@@ -458,20 +473,20 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
      ? <Texto valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="Numero del pedido" mono />
      : <BotonPedido valor={form.pedido_ref} pedidos={pedidos} onClick={() => setHoja("id")} />}
    </Campo>
-   <label style={{
-    display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: T.radio.control, cursor: "pointer",
-    border: `1px solid ${form.no_registrado ? T.color.ojoPunto : T.color.borde2}`,
-    background: form.no_registrado ? T.color.ojoSuave : T.color.superficie,
-    color: form.no_registrado ? T.color.ojo : T.color.tinta2, fontSize: 13.5, fontWeight: 500,
-   }}>
-    <input type="checkbox" checked={!!form.no_registrado}
-     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "" }))}
-     style={{ width: 18, height: 18, accentColor: T.color.ojoPunto, flexShrink: 0 }} />
+   <CasillaReferencia marcada={!!form.no_registrado}
+    onChange={v => setForm(x => ({ ...x, no_registrado: v, pedido_ref: "", ...(x.factura_no_registrada ? { factura: "", factura_no_registrada: false } : {}) }))}>
     El pedido no esta en QTracking
-   </label>
+   </CasillaReferencia>
    <Campo etiqueta="N° factura" obligatorio={!sinFactura} ayuda={sinFactura ? "El pedido todavia no tiene factura." : null}>
-    {!sinFactura && <BotonPedido valor={form.factura} pedidos={pedidos} campo="factura" texto="Elegir factura" onClick={() => setHoja("factura")} />}
+    {form.factura_no_registrada
+     ? <Texto valor={form.factura} onChange={f("factura")} placeholder="Numero de la factura" mono />
+     : !sinFactura && <BotonPedido valor={form.factura} pedidos={pedidos} campo="factura" texto="Elegir factura" onClick={() => setHoja("factura")} />}
    </Campo>
+   {form.no_registrado && (
+    <CasillaReferencia marcada={!!form.factura_no_registrada} onChange={v => setForm(x => ({ ...x, factura_no_registrada: v, factura: "" }))}>
+     La factura tampoco esta en QTracking
+    </CasillaReferencia>
+   )}
 
    <Seccion>Detalle</Seccion>
    <Campo etiqueta="Descripcion" obligatorio ayuda={`${largo} ${largo === 1 ? "caracter" : "caracteres"}`}>
