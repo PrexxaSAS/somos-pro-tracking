@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Camera, Check, ChevronDown, Eye, EyeOff, MessageSquare, X } from 'lucide-react';
 import { T } from '../../design/tokens';
 
@@ -192,20 +192,30 @@ export function Texto({ label, valor, onChange, placeholder, obligatorio, opcion
 // elige un pedido de la lista (busca por pedido, guia, factura o cliente) o se
 // escribe el numero a mano. Al elegirlo, onElegirPedido recibe el pedido
 // completo para que el formulario llene otros campos con el.
-export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = [], onElegirPedido, obligatorio, opcional, ayuda, placeholder = "Elige o escribe el pedido" }) {
+// Con estricto, lo escrito solo busca: el valor queda vacio hasta que se elige
+// un pedido de la lista.
+export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = [], onElegirPedido, obligatorio, opcional, ayuda, placeholder = "Elige o escribe el pedido", estricto = false }) {
  const [abierto, setAbierto] = useState(false);
- const q = String(valor || "").trim().toLowerCase();
+ const [busqueda, setBusqueda] = useState(String(valor || ""));
  const elegido = pedidos.some(p => String(p.id) === String(valor));
+ useEffect(() => { if (estricto && elegido) setBusqueda(String(valor)); }, [estricto, elegido, valor]);
+ const texto = estricto ? busqueda : (valor || "");
+ const q = String(texto).trim().toLowerCase();
  const lista = elegido ? [] : pedidos
   .filter(p => !q || [p.id, p.guia_interna, p.factura, p.cliente].some(v => String(v || "").toLowerCase().includes(q)))
   .slice(0, 8);
- const elegir = (p) => { onChange(String(p.id)); if (onElegirPedido) onElegirPedido(p); setAbierto(false); };
+ const elegir = (p) => { setBusqueda(String(p.id)); onChange(String(p.id)); if (onElegirPedido) onElegirPedido(p); setAbierto(false); };
+ const escribir = (v) => {
+  if (estricto) { setBusqueda(v); if (valor) onChange(""); }
+  else onChange(v);
+  setAbierto(true);
+ };
  return (
   <Campo label={label} obligatorio={obligatorio} opcional={opcional} ayuda={ayuda}>
    <div style={{ position: "relative" }}>
     <input
-     value={valor}
-     onChange={e => { onChange(e.target.value); setAbierto(true); }}
+     value={texto}
+     onChange={e => escribir(e.target.value)}
      placeholder={placeholder}
      onFocus={e => { setAbierto(true); e.target.style.borderColor = T.color.marca; e.target.style.boxShadow = `0 0 0 3px ${T.color.marcaSuave}`; }}
      onBlur={e => { setTimeout(() => setAbierto(false), 150); e.target.style.borderColor = T.color.borde2; e.target.style.boxShadow = "none"; }}
@@ -221,7 +231,9 @@ export function SelectorPedido({ label = "N pedido", valor, onChange, pedidos = 
      }}>
       {lista.length === 0 && (
        <div style={{ padding: "14px 10px", fontSize: 13, color: T.color.tinta3, textAlign: "center", lineHeight: 1.45 }}>
-        {pedidos.length === 0
+        {estricto
+         ? (pedidos.length === 0 ? "No hay pedidos para elegir." : "Ningun pedido coincide. Si el pedido no esta en QTracking, marca la casilla de abajo.")
+         : pedidos.length === 0
          ? "No hay pedidos para elegir. Escribe el numero del pedido."
          : `Ningun pedido coincide. Se usara "${String(valor || "").trim()}" tal como lo escribiste.`}
        </div>

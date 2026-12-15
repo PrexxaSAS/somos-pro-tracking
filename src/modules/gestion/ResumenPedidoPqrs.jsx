@@ -28,6 +28,27 @@ export function pedidoDePqrs(pqrs, pedidos = []) {
  return null;
 }
 
+// Numeros y guias internas de los pedidos cargados, para saber rapido si la
+// referencia de una PQRS es un pedido de QTracking.
+export function refsPedidos(pedidos = []) {
+ const s = new Set();
+ pedidos.forEach(p => { if (p.id) s.add(norm(p.id)); if (p.guia_interna) s.add(norm(p.guia_interna)); });
+ return s;
+}
+
+// La PQRS se radico marcando "El pedido no esta en QTracking": su referencia no
+// coincide con ningun pedido. Si despues el pedido se carga, deja de marcarse.
+export const pedidoNoRegistrado = (pqrs, refs) => Boolean(norm(pqrs?.pedido_ref)) && !refs.has(norm(pqrs.pedido_ref));
+
+export function EtiquetaNoRegistrado() {
+ return (
+  <span title="El pedido de esta PQRS no esta en QTracking" style={{
+   display: "inline-flex", alignItems: "center", fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap",
+   padding: "1px 7px", borderRadius: T.radio.pastilla, background: T.color.ojoSuave, color: T.color.ojo,
+  }}>Pedido no registrado</span>
+ );
+}
+
 const fecha = (v) => (v ? String(v).slice(0, 10) : "-");
 
 function Dato({ label, valor, mono }) {
@@ -70,7 +91,7 @@ export function ResumenPedidoPqrs({ pqrs, pedidos = [], conductores = [] }) {
       {ESTADOS_PEDIDO[ev]?.label || pedido.estado}
      </span>
     ) : (
-     <span style={{ fontSize: 12, color: T.color.tinta4 }}>No encontrado</span>
+     <span style={{ fontSize: 12, color: T.color.tinta4 }}>No esta en QTracking</span>
     )}
     <ChevronDown size={16} style={{ marginLeft: "auto", color: T.color.tinta4, flexShrink: 0, transform: abierto ? "rotate(180deg)" : "none", transition: "transform .15s ease" }} />
    </button>
@@ -80,7 +101,7 @@ export function ResumenPedidoPqrs({ pqrs, pedidos = [], conductores = [] }) {
      {!pedido ? (
       <span style={{ fontSize: 13, color: T.color.tinta3 }}>
        {pqrs?.pedido_ref
-        ? `No hay un pedido con la referencia "${pqrs.pedido_ref}"${pqrs?.factura ? ` ni con la factura ${pqrs.factura}` : ""}.`
+        ? `El pedido "${pqrs.pedido_ref}" no esta en QTracking${pqrs?.factura ? ` y ningun pedido tiene la factura ${pqrs.factura}` : ""}.`
         : "La PQRS no tiene pedido de referencia."}
       </span>
      ) : (

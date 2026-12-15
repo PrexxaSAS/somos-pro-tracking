@@ -167,7 +167,7 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
      </div>
     </div>
     <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 16px 16px" }}>
-     {q && !lista.some(p => String(p.id).toLowerCase() === q) && (
+     {onEscrito && q && !lista.some(p => String(p.id).toLowerCase() === q) && (
       <button onClick={() => { onEscrito(busq.trim()); cerrar(); }} style={{
        display: "flex", alignItems: "center", gap: 10, minHeight: 52, width: "100%", padding: "8px 0", border: "none",
        borderBottom: `1px solid ${T.color.divisor}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: T.color.marca,
@@ -178,6 +178,9 @@ export function HojaPedidos({ pedidos = [], seleccionado, onElegir, onEscrito, o
      )}
      {lista.length === 0 && !q && (
       <div style={{ padding: "36px 8px", textAlign: "center", fontSize: 13.5, color: T.color.tinta3 }}>No hay pedidos para elegir. Escribe el numero arriba.</div>
+     )}
+     {!onEscrito && q && lista.length === 0 && (
+      <div style={{ padding: "36px 8px", textAlign: "center", fontSize: 13.5, color: T.color.tinta3 }}>Ningun pedido coincide. Si el pedido no esta en QTracking, cierra esta lista y marca la casilla del formulario.</div>
      )}
      {lista.map(p => {
       const sel = String(p.id) === String(seleccionado);
@@ -427,7 +430,9 @@ export function FormRecogidaMovil({
 }
 
 // ── 25c: PQRS ───────────────────────────────────────────────────────────────
-// Pedido y factura siguen siendo obligatorios, como en el escritorio.
+// Pedido y factura siguen siendo obligatorios, como en el escritorio. El pedido
+// se elige de la lista; solo con la casilla "El pedido no esta en QTracking" se
+// escribe a mano (form.no_registrado, no se guarda).
 export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], editando = false, onEnviar, onClose }) {
  const [hoja, setHoja] = useState(false);
  const f = k => v => setForm(p => ({ ...p, [k]: v }));
@@ -444,8 +449,21 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
 
    <Seccion>Referencia</Seccion>
    <Campo etiqueta="Pedido" obligatorio>
-    <BotonPedido valor={form.pedido_ref} pedidos={pedidos} onClick={() => setHoja(true)} />
+    {form.no_registrado
+     ? <Texto valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="Numero del pedido" mono />
+     : <BotonPedido valor={form.pedido_ref} pedidos={pedidos} onClick={() => setHoja(true)} />}
    </Campo>
+   <label style={{
+    display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "8px 12px", borderRadius: T.radio.control, cursor: "pointer",
+    border: `1px solid ${form.no_registrado ? T.color.ojoPunto : T.color.borde2}`,
+    background: form.no_registrado ? T.color.ojoSuave : T.color.superficie,
+    color: form.no_registrado ? T.color.ojo : T.color.tinta2, fontSize: 13.5, fontWeight: 500,
+   }}>
+    <input type="checkbox" checked={!!form.no_registrado}
+     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "" }))}
+     style={{ width: 18, height: 18, accentColor: T.color.ojoPunto, flexShrink: 0 }} />
+    El pedido no esta en QTracking
+   </label>
    <Campo etiqueta="N° factura" obligatorio>
     <Texto valor={form.factura} onChange={f("factura")} placeholder="FAC-2200" mono />
    </Campo>
@@ -457,7 +475,7 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
 
    {hoja && (
     <HojaPedidos pedidos={pedidos} seleccionado={form.pedido_ref} onElegir={elegirPedido}
-     onEscrito={v => f("pedido_ref")(v)} onClose={() => setHoja(false)} />
+     onClose={() => setHoja(false)} />
    )}
   </Pantalla>
  );
