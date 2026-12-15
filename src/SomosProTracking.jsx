@@ -5788,6 +5788,10 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
   if (form.no_registrado && refOk) {
    showToast("Ese pedido si esta en QTracking: desmarca la casilla y eligelo de la lista","error"); return;
   }
+  // Aunque el pedido no este en QTracking, la factura si: se elige de la lista.
+  if (form.no_registrado && !(pedidos || []).some(p => String(p.factura || "").trim().toLowerCase() === form.factura.trim().toLowerCase())) {
+   showToast("Elige la factura de la lista","error"); return;
+  }
   if (pedSel && !sinFactura && String(pedSel.factura).trim().toLowerCase() !== form.factura.trim().toLowerCase()) {
    showToast(`La factura no es la del pedido ${pedSel.id} (${pedSel.factura})`,"error"); return;
   }
@@ -6071,7 +6075,8 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
      )}
      <Fila>
       {form.no_registrado ? (<>
-       <Texto label="N factura" obligatorio mono valor={form.factura} onChange={f("factura")} placeholder="Numero de la factura" />
+       <SelectorPedido label="N factura" obligatorio estricto campo="factura" valor={form.factura} pedidos={pedidos || []}
+        placeholder="Busca por factura o cliente" onChange={f("factura")} />
        <Texto label="N pedido de referencia" obligatorio mono valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="Numero del pedido" />
       </>) : (() => {
        // Elegir la factura llena el pedido y al reves: siempre quedan del mismo pedido.
@@ -6093,8 +6098,8 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
        </>);
       })()}
      </Fila>
-     <CasillaNovedad marcada={form.no_registrado} onChange={v => setForm(x => ({ ...x, no_registrado: v, pedido_ref: "", factura: "" }))}>
-      El pedido no esta en QTracking: escribir pedido y factura a mano
+     <CasillaNovedad marcada={form.no_registrado} onChange={v => setForm(x => ({ ...x, no_registrado: v, pedido_ref: "" }))}>
+      El pedido no esta en QTracking: escribir el numero del pedido a mano (la factura se elige de la lista)
      </CasillaNovedad>
      <Selector label="Motivo" obligatorio valor={form.motivo} onChange={f("motivo")}
       placeholder="Seleccione el motivo"

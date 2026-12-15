@@ -66,6 +66,8 @@ function Dato({ label, valor, mono }) {
 export function ResumenPedidoPqrs({ pqrs, pedidos = [], conductores = [] }) {
  const [abierto, setAbierto] = useState(false);
  const pedido = pedidoDePqrs(pqrs, pedidos);
+ // Si la referencia no es un pedido de QTracking se muestra el de la factura.
+ const porFactura = pedido && ![pedido.id, pedido.guia_interna].some(v => norm(v) && norm(v) === norm(pqrs?.pedido_ref));
  const ev = pedido ? estadoVisible(pedido) : null;
  const tono = ev ? (T.estadoTono[ev] || T.estadoTono.sin_asignar) : null;
  const conductor = pedido ? conductores.find(c => String(c.id) === String(pedido.conductor_id)) : null;
@@ -81,7 +83,7 @@ export function ResumenPedidoPqrs({ pqrs, pedidos = [], conductores = [] }) {
     border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: T.color.tinta,
    }}>
     <Package size={16} style={{ color: T.color.marca, flexShrink: 0 }} />
-    <span style={{ fontSize: 13.5, fontWeight: 600 }}>Resumen del pedido</span>
+    <span style={{ fontSize: 13.5, fontWeight: 600 }}>{porFactura ? `Pedido de la factura ${pqrs.factura}` : "Resumen del pedido"}</span>
     {pedido ? (
      <span style={{
       display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600,

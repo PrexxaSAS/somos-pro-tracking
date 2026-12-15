@@ -436,8 +436,11 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
  const [hoja, setHoja] = useState(null);
  const f = k => v => setForm(p => ({ ...p, [k]: v }));
  // Elegir pedido o factura llena los dos: siempre quedan del mismo pedido.
- const elegirPedido = (p) => setForm(x => ({ ...x, pedido_ref: String(p.id), factura: p.factura || "" }));
- const pedSel = pedidos.find(p => String(p.id) === String(form.pedido_ref));
+ // Con la casilla de pedido no registrado solo se elige la factura.
+ const elegirPedido = (p) => setForm(x => x.no_registrado
+  ? { ...x, factura: p.factura || "" }
+  : { ...x, pedido_ref: String(p.id), factura: p.factura || "" });
+ const pedSel = form.no_registrado ? null : pedidos.find(p => String(p.id) === String(form.pedido_ref));
  const sinFactura = pedSel && !String(pedSel.factura || "").trim();
  const largo = (form.descripcion || "").length;
  return (
@@ -462,14 +465,12 @@ export function FormPqrsMovil({ form, setForm, pedidos = [], motivos = [], edita
     color: form.no_registrado ? T.color.ojo : T.color.tinta2, fontSize: 13.5, fontWeight: 500,
    }}>
     <input type="checkbox" checked={!!form.no_registrado}
-     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "", factura: "" }))}
+     onChange={e => setForm(x => ({ ...x, no_registrado: e.target.checked, pedido_ref: "" }))}
      style={{ width: 18, height: 18, accentColor: T.color.ojoPunto, flexShrink: 0 }} />
     El pedido no esta en QTracking
    </label>
    <Campo etiqueta="N° factura" obligatorio={!sinFactura} ayuda={sinFactura ? "El pedido todavia no tiene factura." : null}>
-    {form.no_registrado
-     ? <Texto valor={form.factura} onChange={f("factura")} placeholder="Numero de la factura" mono />
-     : !sinFactura && <BotonPedido valor={form.factura} pedidos={pedidos} campo="factura" texto="Elegir factura" onClick={() => setHoja("factura")} />}
+    {!sinFactura && <BotonPedido valor={form.factura} pedidos={pedidos} campo="factura" texto="Elegir factura" onClick={() => setHoja("factura")} />}
    </Campo>
 
    <Seccion>Detalle</Seccion>
