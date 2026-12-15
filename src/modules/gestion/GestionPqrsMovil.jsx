@@ -4,6 +4,7 @@ import { T } from '../../design/tokens';
 import { fechaCorta } from '../pedidos/DetallePedidoMovil';
 import { hoyLocal } from '../../utils/fechas';
 import { HiloPqrs } from './HiloPqrs';
+import { ResumenPedidoPqrs } from './ResumenPedidoPqrs';
 
 // Disenio 20: la PQRS en el celular. Pantalla completa, cabecera fija con
 // cerrar, titulo y numero; el tipo va como rotulo y la descripcion como titulo
@@ -38,6 +39,7 @@ function Fila({ etiqueta, valor, mono, ambar }) {
 export function GestionPqrsMovil({
  item, onClose, onCerrar, onReabrir, onSoporte, showToast, puedeGestionar = true, esAdmin = false,
  usuarioId, puedeEscribir = false, borrador = "", setBorrador, onCambio, onCargado, hayObservaciones = 0,
+ pedidos = [], conductores = [],
 }) {
  const cerrada = item.estado === "cerrada" || item.estado === "rechazada";
  const yaGestionada = Boolean((item.respuesta || "").trim() || item.fecha_gestion || item.gestionado_por);
@@ -99,6 +101,8 @@ export function GestionPqrsMovil({
       } />
      )}
     </section>
+
+    {puedeGestionar && <ResumenPedidoPqrs pqrs={item} pedidos={pedidos} conductores={conductores} />}
 
     <section style={{ background: T.color.superficie, border: `1px solid ${T.color.borde}`, borderRadius: T.radio.tarjeta, padding: 14 }}>
      <HiloPqrs pqrs={item} usuarioId={usuarioId} puedeEscribir={puedeEscribir}

@@ -23,6 +23,7 @@ import { NuevoPedidoMovil } from './modules/pedidos/NuevoPedidoMovil';
 import { GestionEnvioMovil } from './modules/gestion/GestionEnvioMovil';
 import { GestionPqrsMovil } from './modules/gestion/GestionPqrsMovil';
 import { HiloPqrs, agregarObservacionPqrs } from './modules/gestion/HiloPqrs';
+import { ResumenPedidoPqrs } from './modules/gestion/ResumenPedidoPqrs';
 import { ConteosTransp, BloqueTransp, TarjetaConductorTransp, TarjetaPedidoTransp } from './modules/transportista/TransportistaMovil';
 import { useEsMovil, ALTO_BARRA } from './design/responsive';
 import { LinkCompartir } from './components/share/LinkCompartir';
@@ -5705,7 +5706,7 @@ function ModalDetalleRC({ rec, conductores, ciudades, transportistas = [], paque
 
 // ModuloPQRS 
 
-export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInicial = false, onConsumirNueva, noLeidas = {}, onLeida, filtroInicial = "" }) {
+export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, recargar, nuevaInicial = false, onConsumirNueva, noLeidas = {}, onLeida, filtroInicial = "" }) {
  const esMovil = useEsMovil();
  const MOTIVOS = [
   "Entrega tarda fuera de tiempo estimado",
@@ -5897,6 +5898,7 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
      usuarioId={user.id} puedeEscribir={["abierta","en_gestion"].includes(modGestion.estado)}
      borrador={gestion} setBorrador={setGestion} onCambio={alCambiarHilo} onCargado={setHayObservaciones}
      hayObservaciones={hayObservaciones}
+     pedidos={pedidos || []} conductores={conductores}
      onClose={()=>setModGestion(null)}
      onReabrir={async ()=>{ await cerrar(modGestion.id, yaGestionada(modGestion) || hayObservaciones ? "en_gestion" : "abierta"); setModGestion(null); }}
      onCerrar={cerrarDesdeModal}
@@ -6106,6 +6108,8 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
      { label:"Estado", valor:chipG.label },
      ...(gestionadaG ? [{ label:"Gestionado por", valor:[modGestion.gestionado_por, modGestion.fecha_gestion].filter(Boolean).join(" · ") || "-" }] : []),
     ]}/>
+
+    {puedeGestionar && <ResumenPedidoPqrs pqrs={modGestion} pedidos={pedidos || []} conductores={conductores} />}
 
     <HiloPqrs pqrs={modGestion} usuarioId={user.id} puedeEscribir={escribeG}
      borrador={gestion} setBorrador={setGestion} onCambio={alCambiarHilo}
@@ -7019,7 +7023,7 @@ export default function SomosProTracking() {
    case "mi_ubicacion":  return <MiUbicacion user={user} pedidos={pedidos} promesas={promesas}/>;
    case "consultas":   return <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}
     onNuevaPQRS={() => { navegar("pqrs"); setPqrsNueva(true); }}/>;
-   case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} showToast={showToast} user={user} recargar={recargarPqrs}
+   case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} conductores={conductores} showToast={showToast} user={user} recargar={recargarPqrs}
     nuevaInicial={pqrsNueva} onConsumirNueva={() => setPqrsNueva(false)}
     noLeidas={pqrsNoLeidas} onLeida={marcarPqrsLeida} filtroInicial={filtroDe("pqrs")}/>;
    case "devoluciones":  return <ModuloDevoluciones devoluciones={devoluciones} conductores={conductores} ciudades={ciudades} transportistas={transportistas} paqueterias={paqueterias} pedidos={pedidos} showToast={showToast} user={user} recargar={recargarDevoluciones}/>;
