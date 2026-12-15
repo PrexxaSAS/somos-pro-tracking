@@ -165,6 +165,7 @@ export function HojaFiltros({
      </label>
     </div>
 
+    {setTipoF && (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
      <span style={{ fontSize: 12, fontWeight: 600, color: T.color.tinta2 }}>Tipo de envio</span>
      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -183,6 +184,7 @@ export function HojaFiltros({
       })}
      </div>
     </div>
+    )}
 
     {setCompletarF && (
      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
