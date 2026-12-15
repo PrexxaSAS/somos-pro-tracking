@@ -276,6 +276,58 @@ const ETIQUETA_FILTRO_PEDIDO = {
  solo_facturar: "Solo facturar", cliente_recoge: "Cliente recoge",
 };
 
+// Indicadores de estado de Pedidos (logistica) y de Estado de pedidos: Todos
+// aparte y los demas agrupados. Cada uno es tambien el filtro; el activo toma el
+// color de su estado. conteo(clave) da el numero de cada uno.
+function IndicadoresPedidos({ filtro, onElegir, conteo }) {
+ const activoTodos = filtro === "todos";
+ return (
+  <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"stretch" }}>
+   <button onClick={() => onElegir("todos")} style={{
+    ...tarjeta, minWidth:84, padding:"9px 14px", cursor:"pointer", fontFamily:"inherit", textAlign:"left",
+    display:"flex", flexDirection:"column", justifyContent:"center", gap:2,
+    background: activoTodos ? T.color.marca : T.color.superficie,
+    border: activoTodos ? `1px solid ${T.color.marca}` : tarjeta.border,
+    color: activoTodos ? "#fff" : T.color.tinta,
+   }}>
+    <span style={{ ...T.texto.seccion, color: activoTodos ? "rgba(255,255,255,.85)" : T.color.placeholder }}>Todos</span>
+    <span style={{ fontSize:24, fontWeight:800, letterSpacing:"-0.02em", lineHeight:1.15 }}>{conteo("todos").toLocaleString("es-CO")}</span>
+   </button>
+   {GRUPOS_FILTRO_PEDIDOS.map(g => (
+    <div key={g.titulo} style={{ ...tarjeta, padding:"8px 8px", display:"flex", flexDirection:"column", gap:4, minWidth:0, flex:"1 1 auto" }}>
+     <span style={{ ...T.texto.seccion, color:T.color.placeholder, paddingLeft:6 }}>{g.titulo}</span>
+     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-around", flexWrap:"wrap", gap:0 }}>
+      {g.claves.map((clave, i) => {
+       const activo = filtro === clave;
+       const n = conteo(clave);
+       const tono = tonoFiltroPedido(clave);
+       return (
+        <React.Fragment key={clave}>
+         {g.flechas && i > 0 && <ChevronRight size={12} style={{ color:T.color.tinta4, flexShrink:0, margin:"0 -2px" }}/>}
+         <button onClick={() => onElegir(clave)} style={{
+          display:"inline-flex", alignItems:"center", gap:5, padding:"5px 5px", borderRadius:8,
+          border:"none", cursor:"pointer", fontFamily:"inherit", fontSize:12.5, whiteSpace:"nowrap",
+          fontWeight: activo ? 700 : 600,
+          background: activo ? tono.suave : "transparent",
+          color: activo ? tono.fuerte : n ? T.color.tinta : T.color.tinta4,
+         }}>
+          {ETIQUETA_FILTRO_PEDIDO[clave] || ESTADOS_PEDIDO[clave]?.label || clave}
+          <span style={{
+           fontSize:11, fontWeight:700, padding:"1px 6px", borderRadius:T.radio.pastilla,
+           background: activo ? "rgba(255,255,255,.7)" : T.color.superficie2,
+           color: activo ? tono.fuerte : n ? T.color.tinta2 : T.color.tinta4,
+          }}>{n}</span>
+         </button>
+        </React.Fragment>
+       );
+      })}
+     </div>
+    </div>
+   ))}
+  </div>
+ );
+}
+
 // Orden de las pestanas por estado.
 const ORDEN_ESTADOS_PEDIDO = [
  "sin_asignar", "en_preparacion", "en_transito", "paqueteria",
@@ -1990,56 +2042,8 @@ function Pedidos({ pedidos, setPedidos, conductores, ciudades, showToast, paquet
     </header>
 
     {/* Indicadores por estado: el conteo es sobre todos los pedidos, no sobre lo
-        filtrado, para que sirvan de panorama y no cambien al escribir en la busqueda.
-        Cada uno es tambien el filtro; el activo toma el color de su estado. */}
-    <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"stretch" }}>
-     {(() => {
-      const activoTodos = filtro === "todos";
-      return (
-       <button onClick={() => { setFiltro("todos"); setPage(1); }} style={{
-        ...tarjeta, minWidth:84, padding:"9px 14px", cursor:"pointer", fontFamily:"inherit", textAlign:"left",
-        display:"flex", flexDirection:"column", justifyContent:"center", gap:2,
-        background: activoTodos ? T.color.marca : T.color.superficie,
-        border: activoTodos ? `1px solid ${T.color.marca}` : tarjeta.border,
-        color: activoTodos ? "#fff" : T.color.tinta,
-       }}>
-        <span style={{ ...T.texto.seccion, color: activoTodos ? "rgba(255,255,255,.85)" : T.color.placeholder }}>Todos</span>
-        <span style={{ fontSize:24, fontWeight:800, letterSpacing:"-0.02em", lineHeight:1.15 }}>{conteoPorEstado("todos").toLocaleString("es-CO")}</span>
-       </button>
-      );
-     })()}
-     {GRUPOS_FILTRO_PEDIDOS.map(g => (
-      <div key={g.titulo} style={{ ...tarjeta, padding:"8px 8px", display:"flex", flexDirection:"column", gap:4, minWidth:0, flex:"1 1 auto" }}>
-       <span style={{ ...T.texto.seccion, color:T.color.placeholder, paddingLeft:6 }}>{g.titulo}</span>
-       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-around", flexWrap:"wrap", gap:0 }}>
-        {g.claves.map((clave, i) => {
-         const activo = filtro === clave;
-         const n = conteoPorEstado(clave);
-         const tono = tonoFiltroPedido(clave);
-         return (
-          <React.Fragment key={clave}>
-           {g.flechas && i > 0 && <ChevronRight size={12} style={{ color:T.color.tinta4, flexShrink:0, margin:"0 -2px" }}/>}
-           <button onClick={() => { setFiltro(clave); setPage(1); }} style={{
-            display:"inline-flex", alignItems:"center", gap:5, padding:"5px 5px", borderRadius:8,
-            border:"none", cursor:"pointer", fontFamily:"inherit", fontSize:12.5, whiteSpace:"nowrap",
-            fontWeight: activo ? 700 : 600,
-            background: activo ? tono.suave : "transparent",
-            color: activo ? tono.fuerte : n ? T.color.tinta : T.color.tinta4,
-           }}>
-            {ETIQUETA_FILTRO_PEDIDO[clave] || ESTADOS_PEDIDO[clave]?.label || clave}
-            <span style={{
-             fontSize:11, fontWeight:700, padding:"1px 6px", borderRadius:T.radio.pastilla,
-             background: activo ? "rgba(255,255,255,.7)" : T.color.superficie2,
-             color: activo ? tono.fuerte : n ? T.color.tinta2 : T.color.tinta4,
-            }}>{n}</span>
-           </button>
-          </React.Fragment>
-         );
-        })}
-       </div>
-      </div>
-     ))}
-    </div>
+        filtrado. Cada uno es tambien el filtro (IndicadoresPedidos). */}
+    <IndicadoresPedidos filtro={filtro} onElegir={(clave) => { setFiltro(clave); setPage(1); }} conteo={conteoPorEstado}/>
 
     <section style={{ ...tarjeta, overflow:"hidden" }}>
      <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", padding:14, borderBottom:`1px solid ${T.color.borde}` }}>
@@ -6310,7 +6314,7 @@ function MiUbicacion({ user, pedidos = [], promesas = [] }) {
 // pedidos, en que van y con quien. Los indicadores de arriba son tambien el
 // filtro por estado; el rastreo abre el mapa debajo de la fila, en vivo si el
 // conductor tiene el GPS encendido y sobre el destino si no.
-export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], recogidas=[], showToast, onNuevaPQRS, user }) {
+export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], recogidas=[], promesas=[], showToast, onNuevaPQRS, user }) {
  const esMovil = useEsMovil();
  const [gpsTick, setGpsTick] = useState(0);
  useEffect(() => { const actualizar = () => setGpsTick(n => n + 1); window.addEventListener('gps-actualizado', actualizar); return () => window.removeEventListener('gps-actualizado', actualizar); }, []);
@@ -6323,6 +6327,13 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
  const [modGuia, setModGuia] = useState(null);
  const [page, setPage] = useState(1);
  const [pageSize, setPageSize] = useState(100);
+ // Escritorio: los mismos filtros de Pedidos (logistica). El estado sale de las
+ // tarjetas agrupadas; la fecha se elige (ingreso, pedido, despacho...) con su rango.
+ const [campoFecha, setCampoFecha] = useState("ingreso");
+ const [desdeF, setDesdeF] = useState("");
+ const [hastaF, setHastaF] = useState("");
+ const [ciudadCod, setCiudadCod] = useState("");
+ const [conductorF, setConductorF] = useState("");
 
  const desde = (() => { const r = RANGOS_PEDIDOS.find(x => x.id === rango); return r && r.dias ? hoyMas(-r.dias) : null; })();
  const enRango = pedidos.filter(p => !desde || (p.fecha_creacion || p.created_at || "").slice(0, 10) >= desde);
@@ -6349,16 +6360,45 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
   return !q || [p.id, p.guia_interna, p.factura, p.cliente, p.ciudad_nombre, p.direccion, p.guia_paqueteria]
    .some(v => String(v || "").toLowerCase().includes(q));
  });
- const pageItems = filtP.slice((page - 1) * pageSize, page * pageSize);
- const pageStart = filtP.length === 0 ? 0 : (page - 1) * pageSize + 1;
- const pageEnd = Math.min(filtP.length, page * pageSize);
  const totalCajas = filtP.reduce((a, p) => a + (parseInt(p.cajas) || 0), 0);
- useEffect(() => { setPage(1); }, [busq, rango, ciudadF, filtro]);
+
+ // Escritorio: la misma regla de filtrado y conteo de Pedidos (logistica).
+ const promMap = useMemo(() => mapaPromesas(promesas), [promesas]);
+ const hoyPromesa = hoyLocal(), mananaPromesa = hoyMas(1);
+ const limitesF = { desde: desdeF || null, hasta: hastaF || null };
+ const conteoPorEstado = (clave) => clave === "todos"
+  ? pedidos.length
+  : clave === "fuera_promesa" ? pedidos.filter(x => fueraDePromesa(x, promMap, hoyPromesa)).length
+  : clave === "en_riesgo" ? pedidos.filter(x => enRiesgoDePromesa(x, promMap, hoyPromesa, mananaPromesa)).length
+  : pedidos.filter(x => estadoVisible(x) === clave).length;
+ const filtD = pedidos.filter(p => {
+  const okEstado = filtro === "todos" || estadoVisible(p) === filtro
+   || (filtro === "fuera_promesa" && fueraDePromesa(p, promMap, hoyPromesa))
+   || (filtro === "en_riesgo" && enRiesgoDePromesa(p, promMap, hoyPromesa, mananaPromesa));
+  if (!okEstado) return false;
+  if (!diaEnLimites(diaDePedido(p, campoFecha), limitesF)) return false;
+  if (ciudadCod && p.ciudad_codigo !== ciudadCod) return false;
+  if (conductorF && (conductorF === "sin" ? p.conductor_id : String(p.conductor_id) !== conductorF)) return false;
+  const q = busq.trim().toLowerCase();
+  return !q || [p.id, p.guia_interna, p.factura, p.cliente, p.ciudad_nombre, p.direccion, p.guia_paqueteria, p.placa]
+   .some(v => String(v || "").toLowerCase().includes(q));
+ });
+ const totalCajasD = filtD.reduce((a, p) => a + (parseInt(p.cajas) || 0), 0);
+ const pageItems = filtD.slice((page - 1) * pageSize, page * pageSize);
+ const pageStart = filtD.length === 0 ? 0 : (page - 1) * pageSize + 1;
+ const pageEnd = Math.min(filtD.length, page * pageSize);
+ useEffect(() => { setPage(1); }, [busq, filtro, pageSize, campoFecha, desdeF, hastaF, ciudadCod, conductorF]);
+ const conductoresDe = useMemo(() => {
+  const ids = new Set(pedidos.map(p => String(p.conductor_id || "")).filter(Boolean));
+  return conductores.filter(c => ids.has(String(c.id))).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
+ }, [pedidos, conductores]);
+ const th2 = { ...T.texto.seccion, color: T.color.tinta3, textAlign: "left", padding: "10px 12px", whiteSpace: "nowrap", fontSize: 10.5 };
+ const td2 = { padding: "7px 12px", fontSize: 13, color: T.color.tinta2, verticalAlign: "middle", lineHeight: 1.35 };
 
  const exportar = () => {
   const cab = "pedido,guia,factura,destinatario,direccion,ciudad,cajas,estado,transporte,fecha_creacion,fecha_estimada,fecha_real";
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const filas = filtP.map(p => {
+  const filas = filtD.map(p => {
    const cond = conductores.find(c => String(c.id) === String(p.conductor_id));
    const tr = transportePedido(p, cond);
    return [p.id, p.guia_interna, p.factura, p.cliente, p.direccion, p.ciudad_nombre, p.cajas || 0,
@@ -6416,116 +6456,153 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
 
  return (
   <Pagina>
-   <Encabezado
-    titulo="Estado de pedidos"
-    descripcion="Consulta y seguimiento de tus pedidos registrados"
-    acciones={<>
-     <button onClick={exportar} style={botonBarra} disabled={filtP.length === 0}><Download size={15}/> Exportar</button>
-     {onNuevaPQRS && <button onClick={onNuevaPQRS} style={botonPrincipal}><HelpCircle size={16}/> Nueva PQRS</button>}
-    </>}
-   />
+   <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+    <header style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:20, flexWrap:"wrap" }}>
+     <div>
+      <h1 style={{ margin:0, ...T.texto.titulo }}>Estado de pedidos</h1>
+      <p style={{ margin:"4px 0 0", color:T.color.tinta3, fontSize:13.5 }}>Consulta y seguimiento de tus pedidos registrados</p>
+     </div>
+     <div style={{ display:"flex", gap:12, flexWrap:"wrap", alignItems:"center" }}>
+      <button onClick={exportar} disabled={filtD.length === 0} style={{
+       display:"inline-flex", alignItems:"center", gap:8, height:38, padding:"0 16px",
+       border:`1px solid ${T.color.borde2}`, borderRadius:T.radio.control, background:T.color.superficie,
+       cursor: filtD.length ? "pointer" : "not-allowed", fontFamily:"inherit", fontSize:13, fontWeight:600, color:T.color.tinta, whiteSpace:"nowrap",
+      }}><span style={{ color:T.color.tinta3, display:"inline-flex" }}><Download size={15}/></span>Exportar CSV</button>
+      {onNuevaPQRS && (
+       <button onClick={onNuevaPQRS} style={{
+        display:"inline-flex", alignItems:"center", gap:8, height:40, padding:"0 18px",
+        borderRadius:T.radio.control, border:"none", background:T.color.marca, color:"#fff",
+        cursor:"pointer", fontFamily:"inherit", fontSize:13.5, fontWeight:700, whiteSpace:"nowrap",
+       }}><HelpCircle size={16}/> Nueva PQRS</button>
+      )}
+     </div>
+    </header>
 
-   <Indicadores items={[
-    kpi("todos", "Total pedidos", T.color.tinta),
-    kpi("activos", "Activos", T.color.marca),
-    kpi("en_preparacion", "En preparacion", T.estado.en_preparacion),
-    kpi("en_transito", "En tránsito", T.estado.en_transito),
-    kpi("entregados", "Entregados", T.color.bienPunto),
-    kpi("novedades", "Novedades", T.color.malPunto),
-   ]}/>
+    <IndicadoresPedidos filtro={filtro} onElegir={setFiltro} conteo={conteoPorEstado}/>
 
-   <section style={{ ...tarjeta, overflow:"hidden" }}>
-    <BarraFiltros derecha={`${pageItems.length} en esta pagina`}>
-     <Buscador valor={busq} onChange={setBusq} placeholder="Buscar por N° pedido, guia, factura o destino" ancho={420} />
-     <SelectFiltro valor={rango} onChange={setRango} ancho={170}>
-      {RANGOS_PEDIDOS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-     </SelectFiltro>
-     <SelectFiltro valor={ciudadF} onChange={setCiudadF} ancho={170}>
-      <option value="">Ciudad</option>
-      {ciudadesDe.map(c => <option key={c} value={c}>{c}</option>)}
-     </SelectFiltro>
-    </BarraFiltros>
+    <section style={{ ...tarjeta, overflow:"hidden" }}>
+     <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", padding:14, borderBottom:`1px solid ${T.color.borde}` }}>
+      <div style={{ position:"relative", flex:"1 1 260px", minWidth:220 }}>
+       <Search size={15} style={{ position:"absolute", left:12, top:11, color:T.color.tinta3 }} />
+       <input value={busq} onChange={e => setBusq(e.target.value)}
+        placeholder="Buscar por N pedido, factura, cliente o ciudad"
+        style={{
+         width:"100%", boxSizing:"border-box", padding:"9px 12px 9px 34px",
+         border:`1px solid ${T.color.borde2}`, borderRadius:T.radio.control,
+         fontSize:13, fontFamily:"inherit", color:T.color.tinta, outline:"none",
+        }}/>
+      </div>
 
-    <TablaDesplazable>
-     <table style={{ width:"100%", borderCollapse:"collapse", minWidth:860 }}>
-      <thead>
-       <tr>
-        <th style={th}>N° pedido</th>
-        <th style={th}>Factura</th>
-        <th style={th}>Destinatario</th>
-        <th style={th}>Destino</th>
-        <th style={th}>Fecha ingreso</th>
-        <th style={th}>Fecha despacho</th>
-        <th style={{ ...th, textAlign:"right" }}>Cajas</th>
-        <th style={th}>Estado</th>
-        <th style={th}>Transporte</th>
-        <th style={{ ...th, textAlign:"right" }}>Acciones</th>
-       </tr>
-      </thead>
-      <tbody>
-       {filtP.length === 0 && (
-        <tr><td colSpan={10} style={{ ...td, padding:42, textAlign:"center", color:T.color.tinta3 }}>
-         {enRango.length === 0 ? "No hay pedidos en este periodo." : "Ningun pedido coincide con los filtros."}
-        </td></tr>
-       )}
-       {pageItems.map(p => {
-        const cond = conductores.find(c => String(c.id) === String(p.conductor_id));
-        const ciudad = (ciudades||[]).find(c => c.code === p.ciudad_codigo);
-        const tr = transportePedido(p, cond);
-        const rastreable = ["en_transito", "paqueteria"].includes(p.estado);
-        const soportes = p.soportes || p.soportes_data || [];
-        const abierto = modMapa?.id === p.id;
-        return (
-         <React.Fragment key={p.id}>
-          <tr style={{ borderBottom:`1px solid ${T.color.borde}` }}>
-           <td style={td}>
-            <div style={{ color:T.color.marca, fontWeight:700, fontSize:13.5 }}>{p.guia_interna || p.id}</div>
-            {p.guia_interna && p.guia_interna !== p.id && <div style={{ ...mono, color:T.color.tinta3, fontSize:12 }}>{p.id}</div>}
+      <FiltroPorFecha campo={campoFecha} setCampo={setCampoFecha} campos={CAMPOS_FECHA_PEDIDO} desde={desdeF} setDesde={setDesdeF} hasta={hastaF} setHasta={setHastaF}/>
+
+      <select value={ciudadCod} onChange={e => setCiudadCod(e.target.value)} style={selectFiltro}>
+       <option value="">Todas las ciudades</option>
+       {[...new Set(pedidos.map(x => x.ciudad_codigo).filter(Boolean))]
+        .map(code => [code, (ciudades || []).find(c => c.code === code)?.name || pedidos.find(x => x.ciudad_codigo === code)?.ciudad_nombre || code])
+        .sort((a,b) => a[1].localeCompare(b[1], "es"))
+        .map(([code,nombre]) => <option key={code} value={code}>{nombre}</option>)}
+      </select>
+
+      <select value={conductorF} onChange={e => setConductorF(e.target.value)} style={selectFiltro}>
+       <option value="">Todos los conductores</option>
+       <option value="sin">Sin asignar</option>
+       {conductoresDe.map(c => <option key={c.id} value={String(c.id)}>{c.nombre}</option>)}
+      </select>
+     </div>
+
+     <TablaDesplazable>
+      <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1100 }}>
+       <thead>
+        <tr style={{ borderBottom:`1px solid ${T.color.borde}` }}>
+         <th style={th2}>N pedido</th>
+         <th style={th2}>Factura</th>
+         <th style={th2}>Destinatario</th>
+         <th style={th2}>Destino</th>
+         <th style={th2}>Fecha ingreso</th>
+         <th style={th2}>Fecha despacho</th>
+         <th style={{ ...th2, textAlign:"right" }}>Cajas</th>
+         <th style={th2}>Estado</th>
+         <th style={th2}>Transporte</th>
+         <th style={{ ...th2, textAlign:"right" }}>Acciones</th>
+        </tr>
+       </thead>
+       <tbody>
+        {filtD.length === 0 && (
+         <tr><td colSpan={10} style={{ ...td2, padding:42, textAlign:"center", color:T.color.tinta3 }}>
+          Ningun pedido coincide con los filtros.
+         </td></tr>
+        )}
+        {pageItems.map(p => {
+         const cond = conductores.find(c => String(c.id) === String(p.conductor_id));
+         const ciudad = (ciudades||[]).find(c => c.code === p.ciudad_codigo);
+         const tr = transportePedido(p, cond);
+         const rastreable = ["en_transito", "paqueteria"].includes(p.estado);
+         const soportes = p.soportes || p.soportes_data || [];
+         const abierto = modMapa?.id === p.id;
+         const ev = estadoVisible(p);
+         return (
+          <tr key={p.id} style={{ borderBottom:`1px solid ${T.color.borde}` }}>
+           <td style={{ ...td2, whiteSpace:"nowrap" }}>
+            <div style={{ color:T.color.marca, fontWeight:700, fontSize:13 }}>{p.guia_interna || p.id}</div>
+            {p.guia_interna && p.guia_interna !== p.id && (
+             <div style={{ color:T.color.tinta3, fontSize:11.5, fontFamily:"ui-monospace, Menlo, monospace" }}>{p.id}</div>
+            )}
            </td>
-           <td style={td}>{p.factura ? <span style={mono}>{p.factura}</span> : <span style={{ color:T.color.tinta3 }}>—</span>}</td>
-           <td style={{ ...td, fontWeight:600, color:T.color.tinta, maxWidth:260, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.cliente}</td>
-           <td style={{ ...td, maxWidth:240 }}>
-            <div style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.direccion || "—"}</div>
-            <div style={{ ...T.texto.meta, color:T.color.tinta3 }}>{p.ciudad_nombre || ciudad?.name || ""}</div>
+           <td style={{ ...td2, fontFamily:"ui-monospace, Menlo, monospace", fontSize:12.5 }}>
+            {p.factura || <span style={{ color:T.color.tinta3 }}>-</span>}
            </td>
-           <CeldaFechaIngreso p={p} estilo={td}/>
-           <td style={{ ...td, whiteSpace:"nowrap" }}>{p.fecha_despacho || <span style={{ color:T.color.tinta3 }}>—</span>}</td>
-           <td style={{ ...td, textAlign:"right", fontWeight:700, color: p.cajas ? T.color.tinta : T.color.tinta4 }}>{p.cajas || 0}</td>
-           <td style={td}><ChipEstado estado={estadoVisible(p)} novedad={p.novedad && p.estado !== "novedad"} /></td>
-           <td style={td}>
+           <td style={{ ...td2, maxWidth:210, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.cliente}</td>
+           <td style={{ ...td2, maxWidth:240 }}>
+            <div style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.direccion || "-"}</div>
+            <div style={{ color:T.color.tinta3, fontSize:12 }}>{p.ciudad_nombre || ciudad?.name || ""}</div>
+           </td>
+           <CeldaFechaIngreso p={p} estilo={td2}/>
+           <td style={{ ...td2, whiteSpace:"nowrap" }}>{p.fecha_despacho || <span style={{ color:T.color.tinta3 }}>-</span>}</td>
+           <td style={{ ...td2, textAlign:"right", fontWeight:700, color:T.color.tinta }}>{p.cajas || 0}</td>
+           <td style={td2}>
+            <span style={{
+             display:"inline-flex", alignItems:"center", gap:6, padding:"3px 10px",
+             borderRadius:T.radio.pastilla, background:T.estadoTono[ev]?.bg || T.color.superficie2,
+             fontSize:12, fontWeight:600, color:T.estadoTono[ev]?.color || T.color.tinta2, whiteSpace:"nowrap",
+            }}>
+             <span style={{ width:7, height:7, borderRadius:4, background:T.estado[ev] || T.color.tinta3 }} />
+             {ESTADOS_PEDIDO[ev]?.label || p.estado}
+            </span>
+           </td>
+           <td style={td2}>
             {tr.noAplica ? <span style={{ color:T.color.tinta3 }}>No aplica</span>
              : !tr.principal ? <span style={{ color:T.color.tinta3 }}>Sin asignar</span>
-             : <><div style={{ color:T.color.tinta }}>{cond ? nombreCorto(tr.principal) : tr.principal}</div>
-                {tr.detalle && <div style={{ ...mono, color:T.color.tinta3, fontSize:12 }}>{tr.detalle}</div>}</>}
+             : <><div>{cond ? nombreCorto(tr.principal) : tr.principal}</div>
+                {tr.detalle && <div style={{ color:T.color.tinta3, fontSize:12, fontFamily:"ui-monospace, Menlo, monospace" }}>{tr.detalle}</div>}</>}
            </td>
-           <td style={{ ...td, textAlign:"right" }}>
+           <td style={{ ...td2, textAlign:"right" }}>
             <div style={{ display:"inline-flex", gap:6, whiteSpace:"nowrap" }}>
              {soportes.length > 0 && (
-              <button style={botonFila} onClick={()=>verPDFSoportes(p, showToast)}>Soportes ({soportes.length})</button>
+              <button style={{ ...botonBarra, padding:"6px 12px", fontSize:13 }} onClick={()=>verPDFSoportes(p, showToast)}>Soportes ({soportes.length})</button>
              )}
              <button onClick={()=>setModMapa(abierto ? null : p)} disabled={!rastreable && !abierto} title={rastreable ? "Ver en el mapa" : "Solo los pedidos en transito se rastrean"} style={{
-              ...botonFila, display:"inline-flex", alignItems:"center", gap:5,
+              ...botonBarra, padding:"6px 12px", fontSize:13,
               color: rastreable ? T.color.marca : T.color.tinta4,
-              borderColor: rastreable ? T.color.marcaBorde : T.color.borde2,
-              background: abierto ? T.color.marcaSuave : T.color.superficie,
               cursor: rastreable ? "pointer" : "not-allowed",
              }}><MapPin size={13}/> Rastrear</button>
-             <button onClick={()=>setModGuia(p)} style={{ ...botonFila, display:"inline-flex", alignItems:"center", gap:5 }}><FileText size={13}/> Guia</button>
+             <button onClick={()=>setModGuia(p)} style={{ ...botonBarra, padding:"6px 12px", fontSize:13 }}>Guia</button>
             </div>
            </td>
           </tr>
-         </React.Fragment>
-        );
-       })}
-      </tbody>
-     </table>
-    </TablaDesplazable>
+         );
+        })}
+       </tbody>
+      </table>
+     </TablaDesplazable>
 
-    <PieTabla
-     izquierda={`Mostrando ${pageStart}–${pageEnd} de ${filtP.length} pedidos · ${totalCajas} cajas`}
-     derecha={<Paginador total={filtP.length} page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize}/>}
-    />
-   </section>
+     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, padding:"12px 16px", borderTop:`1px solid ${T.color.borde}` }}>
+      <span style={{ fontSize:12.5, color:T.color.tinta3 }}>
+       Mostrando {pageStart}-{pageEnd} de {filtD.length} pedidos · {totalCajasD} cajas
+      </span>
+      <Paginador total={filtD.length} page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize} />
+     </div>
+    </section>
+   </div>
 
    {/* El mapa abre en su propia ventana: dentro de la tabla se cortaba a la derecha. */}
    {modMapa && (() => {
@@ -6952,7 +7029,7 @@ export default function SomosProTracking() {
    case "resumen":    return <ResumenTransportador pedidos={pedidos} conductores={conductores} devoluciones={devoluciones} recogidas={recogidas}/>;
    case "facturas":    return user.rol==="admin"||user.rol==="operador"
     ? <FacturasProveedor facturas={facturas} transportistas={transportistas} pedidos={pedidos} devoluciones={devoluciones} recogidas={recogidas} showToast={showToast} recargar={recargarFacturas}/>
-    : <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} showToast={showToast} user={user}/>;
+    : <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}/>;
    case "promesas":    return <GestionPromesas promesas={promesas} ciudades={ciudades} showToast={showToast} recargar={recargarPromesas}/>;
    case "ciudades":    return <Ciudades ciudades={ciudades} pedidos={pedidos} showToast={showToast} recargar={recargarCiudades}/>;
    case "paqueterias":  return <GestionPaqueterias paqueterias={paqueterias} pedidos={pedidos} showToast={showToast} recargar={recargarPaqueterias}/>;
@@ -6968,7 +7045,7 @@ export default function SomosProTracking() {
    case "mis_devoluciones": return <MisDevolucionesConductor devoluciones={devoluciones} user={user}/>;
    case "mis_recogidas": return <MisRecogidasConductor recogidas={recogidas} user={user}/>;
    case "mi_ubicacion":  return <MiUbicacion user={user} pedidos={pedidos} promesas={promesas}/>;
-   case "consultas":   return <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} showToast={showToast} user={user}
+   case "consultas":   return <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}
     onNuevaPQRS={() => { navegar("pqrs"); setPqrsNueva(true); }}/>;
    case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} showToast={showToast} user={user} recargar={recargarPqrs}
     nuevaInicial={pqrsNueva} onConsumirNueva={() => setPqrsNueva(false)}

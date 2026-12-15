@@ -526,7 +526,8 @@ for (const [nombre, elemento] of casos) {
  const consultas = renderToString(React.createElement(Consultas, { pedidos: pedidos.map(x => ({ ...x, fecha_creacion: hoyPrueba })), conductores: conductoresPrueba, ciudades: ciudadesPrueba, showToast(){}, onNuevaPQRS(){} }));
  if (!window.matchMedia("").matches) {
   exigir(consultas.includes("Estado de pedidos") && consultas.includes("Nueva PQRS") && consultas.includes("Exportar"), "estado de pedidos sin cabecera");
-  exigir(consultas.includes("Total pedidos") && consultas.includes("Novedades"), "estado de pedidos sin indicadores");
+  // Los mismos indicadores agrupados de Pedidos (logistica).
+  exigir(consultas.includes("Flujo") && consultas.includes("En tránsito") && consultas.includes("Con novedad"), "estado de pedidos sin indicadores");
   exigir(consultas.includes("Rastrear") && consultas.includes("Guia"), "estado de pedidos sin acciones por fila");
  }
 }
