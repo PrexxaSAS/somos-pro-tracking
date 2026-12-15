@@ -6320,49 +6320,20 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
  useEffect(() => { const actualizar = () => setGpsTick(n => n + 1); window.addEventListener('gps-actualizado', actualizar); return () => window.removeEventListener('gps-actualizado', actualizar); }, []);
  useEffect(() => { const t = setInterval(()=>setGpsTick(n=>n+1), 10000); return ()=>clearInterval(t); }, []);
  const [busq, setBusq] = useState("");
- const [rango, setRango] = useState("30");
- const [ciudadF, setCiudadF] = useState("");
  const [filtro, setFiltro] = useState("todos");
  const [modMapa, setModMapa] = useState(null);
  const [modGuia, setModGuia] = useState(null);
  const [page, setPage] = useState(1);
  const [pageSize, setPageSize] = useState(100);
- // Escritorio: los mismos filtros de Pedidos (logistica). El estado sale de las
- // tarjetas agrupadas; la fecha se elige (ingreso, pedido, despacho...) con su rango.
+ // Los mismos filtros de Pedidos (logistica), en escritorio y celular. El estado
+ // sale de las tarjetas o pestanas; la fecha se elige (ingreso, pedido, despacho...) con su rango.
  const [campoFecha, setCampoFecha] = useState("ingreso");
  const [desdeF, setDesdeF] = useState("");
  const [hastaF, setHastaF] = useState("");
  const [ciudadCod, setCiudadCod] = useState("");
  const [conductorF, setConductorF] = useState("");
 
- const desde = (() => { const r = RANGOS_PEDIDOS.find(x => x.id === rango); return r && r.dias ? hoyMas(-r.dias) : null; })();
- const enRango = pedidos.filter(p => !desde || (p.fecha_creacion || p.created_at || "").slice(0, 10) >= desde);
- const ciudadesDe = [...new Set(enRango.map(p => p.ciudad_nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-
- const esActivo = (p) => ["sin_asignar", "en_transito", "paqueteria"].includes(p.estado);
- const conteo = {
-  todos: enRango.length,
-  activos: enRango.filter(esActivo).length,
-  en_preparacion: enRango.filter(p => estadoVisible(p) === "en_preparacion").length,
-  en_transito: enRango.filter(p => p.estado === "en_transito").length,
-  entregados: enRango.filter(p => p.estado === "entregado").length,
-  novedades: enRango.filter(p => p.estado === "novedad" || p.novedad).length,
- };
-
- const filtP = enRango.filter(p => {
-  if (ciudadF && p.ciudad_nombre !== ciudadF) return false;
-  if (filtro === "activos" && !esActivo(p)) return false;
-  if (filtro === "en_preparacion" && estadoVisible(p) !== "en_preparacion") return false;
-  if (filtro === "en_transito" && p.estado !== "en_transito") return false;
-  if (filtro === "entregados" && p.estado !== "entregado") return false;
-  if (filtro === "novedades" && !(p.estado === "novedad" || p.novedad)) return false;
-  const q = busq.trim().toLowerCase();
-  return !q || [p.id, p.guia_interna, p.factura, p.cliente, p.ciudad_nombre, p.direccion, p.guia_paqueteria]
-   .some(v => String(v || "").toLowerCase().includes(q));
- });
- const totalCajas = filtP.reduce((a, p) => a + (parseInt(p.cajas) || 0), 0);
-
- // Escritorio: la misma regla de filtrado y conteo de Pedidos (logistica).
+ // La misma regla de filtrado y conteo de Pedidos (logistica).
  const promMap = useMemo(() => mapaPromesas(promesas), [promesas]);
  const hoyPromesa = hoyLocal(), mananaPromesa = hoyMas(1);
  const limitesF = { desde: desdeF || null, hasta: hastaF || null };
@@ -6436,18 +6407,19 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
   );
  };
 
- const kpi = (clave, label, color, destacado) => ({
-  label, valor: conteo[clave], color, activo: filtro === clave,
-  onClick: () => setFiltro(filtro === clave && clave !== "todos" ? "todos" : clave),
- });
-
  // Disenio 23: los mismos filtros y conteos, dibujados en tarjetas.
  if (esMovil) return (
   <Pagina>
    <EstadoPedidosMovil sobre={user?.nombre || user?.user || "Mis pedidos"}
-    conteo={conteo} filtro={filtro} setFiltro={setFiltro} busq={busq} setBusq={setBusq}
-    rango={rango} setRango={setRango} rangos={RANGOS_PEDIDOS}
-    filtrados={filtP} totalCajas={totalCajas} conductores={conductores}
+    pedidos={pedidos} filtrados={filtD} totalCajas={totalCajasD}
+    conductores={conductores} conductoresFiltro={conductoresDe} ciudades={ciudades}
+    filtro={filtro} setFiltro={setFiltro} conteoPorEstado={conteoPorEstado}
+    estadosOrden={[...ORDEN_ESTADOS_PEDIDO, ...Object.keys(FILTROS_PROMESA)]}
+    busq={busq} setBusq={setBusq}
+    campoFecha={campoFecha} setCampoFecha={setCampoFecha}
+    desde={desdeF} setDesde={setDesdeF} hasta={hastaF} setHasta={setHastaF}
+    ciudadF={ciudadCod} setCiudadF={setCiudadCod}
+    conductorF={conductorF} setConductorF={setConductorF}
     onNuevaPQRS={onNuevaPQRS} onGuia={setModGuia} onSoportes={(p)=>verPDFSoportes(p, showToast)}
     renderMapa={(p, cond)=>renderMapa(p, cond, (ciudades||[]).find(c => c.code === p.ciudad_codigo))} />
    {modGuia && <GuiaImprimible pedido={modGuia} conductores={conductores} ciudades={ciudades} onClose={() => setModGuia(null)} />}

@@ -578,9 +578,10 @@ if (window.matchMedia("").matches) {
  exigir(pqCliente.includes("Mis PQRS") && pqCliente.includes("Nueva") && pqCliente.includes("Central:") && pqCliente.includes("Se envio la guia firmada"), "24c sin respuesta de la central");
  exigir(!pqCliente.includes("PQRS-2026-0006"), "24c muestra PQRS de otro cliente");
  const consultasM = renderToString(React.createElement(Consultas, { pedidos, conductores: conductoresPrueba, ciudades: ciudadesPrueba, showToast(){}, onNuevaPQRS(){}, user: usuarioCliente }));
- const enRango = pedidos.filter(p => p.fecha_creacion >= hace(30));
+ // Como Pedidos de logistica: sin rango por defecto, se ven de a 20.
+ const enRango = pedidos.slice(0, 20);
  const rastreables = enRango.filter(p => ["en_transito", "paqueteria"].includes(p.estado)).length;
- exigir(consultasM.includes("Cliente Prueba") && consultasM.includes("PQRS") && consultasM.includes("Activos") && consultasM.includes("Novedades"), "23 sin cabecera o sin conteos");
+ exigir(consultasM.includes("Cliente Prueba") && consultasM.includes("PQRS") && consultasM.includes("Filtros") && consultasM.includes("En Transito") && consultasM.includes("Con Novedad"), "23 sin cabecera, sin filtros o sin pestanas de estado");
  exigir((consultasM.match(/title="Rastrear"/g) || []).length === rastreables, "23 ofrece Rastrear en pedidos quietos");
  exigir((consultasM.match(/title="Guia"/g) || []).length === enRango.length, "23 sin Guia en cada pedido");
  const fDevCli = renderToString(solicitud(FormDevolucionMovil, { form: formDev }));
