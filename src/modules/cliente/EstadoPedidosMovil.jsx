@@ -121,6 +121,7 @@ export function EstadoPedidosMovil({
     kpi("todos", "Total", T.color.tinta),
     kpi("activos", "Activos", T.color.marca),
     kpi("en_preparacion", "En preparacion", T.estado.en_preparacion),
+    kpi("en_transito", "En tránsito", T.estado.en_transito),
     kpi("entregados", "Entregados", T.color.bien),
     kpi("novedades", "Novedades", T.color.mal),
    ]}/>
