@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, HelpCircle, Paperclip, X } from 'lucide-react';
 import { T } from '../../design/tokens';
 import { fechaCorta } from '../pedidos/DetallePedidoMovil';
@@ -40,7 +40,19 @@ export function GestionPqrsMovil({
  item, onClose, onCerrar, onReabrir, onSoporte, showToast, puedeGestionar = true, esAdmin = false,
  usuarioId, puedeEscribir = false, borrador = "", setBorrador, onCambio, onCargado, hayObservaciones = 0,
  pedidos = [], conductores = [], noRegistrado = false, facturaNoRegistrada = false,
+ puedeReabrirConMotivo = false, onReabrirConMotivo,
 }) {
+ // El cliente interno reabre su PQRS cerrada escribiendo el motivo.
+ const [reabriendo, setReabriendo] = useState(false);
+ const [motivo, setMotivo] = useState("");
+ const [enviando, setEnviando] = useState(false);
+ const confirmarReapertura = async () => {
+  if (!motivo.trim() || enviando) return;
+  setEnviando(true);
+  const ok = await onReabrirConMotivo(motivo);
+  setEnviando(false);
+  if (ok) { setReabriendo(false); setMotivo(""); }
+ };
  const cerrada = item.estado === "cerrada" || item.estado === "rechazada";
  const yaGestionada = Boolean((item.respuesta || "").trim() || item.fecha_gestion || item.gestionado_por);
  const dias = diasAbierta(item.fecha_creacion);
@@ -112,6 +124,16 @@ export function GestionPqrsMovil({
      <HiloPqrs pqrs={item} usuarioId={usuarioId} puedeEscribir={puedeEscribir}
       borrador={borrador} setBorrador={setBorrador || (() => {})} onCambio={onCambio} onCargado={onCargado} showToast={showToast} />
     </section>
+
+    {reabriendo && (
+     <section style={{ background: T.color.superficie, border: `1px solid ${T.color.borde}`, borderRadius: T.radio.tarjeta, padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: T.color.tinta2 }}>Motivo para reabrir <span style={{ color: T.color.mal }}>•</span></span>
+      <textarea value={motivo} onChange={e => setMotivo(e.target.value)} rows={4} autoFocus
+       placeholder="Cuenta por que la PQRS no quedo resuelta..."
+       style={{ width: "100%", boxSizing: "border-box", padding: "12px 14px", border: `1px solid ${T.color.borde2}`, borderRadius: T.radio.control,
+        fontSize: 16, fontFamily: "inherit", lineHeight: 1.5, color: T.color.tinta, background: T.color.superficie, resize: "vertical" }} />
+     </section>
+    )}
    </div>
 
    <footer style={{ flexShrink: 0, display: "flex", gap: 10, padding: "12px 16px", background: T.color.superficie, borderTop: `1px solid ${T.color.borde}`, paddingBottom: `calc(12px + env(safe-area-inset-bottom, 0px))` }}>
@@ -121,6 +143,19 @@ export function GestionPqrsMovil({
       background: T.color.bienPunto, color: "#fff", fontFamily: "inherit", fontSize: 14, fontWeight: 600,
       cursor: puedeCerrar ? "pointer" : "not-allowed", opacity: puedeCerrar ? 1 : 0.5,
      }}><Check size={16} /> Cerrar PQRS</button>
+    ) : puedeReabrirConMotivo && cerrada ? (
+     reabriendo ? (<>
+      <button onClick={() => { setReabriendo(false); setMotivo(""); }} style={{ flex: 1, height: 48, borderRadius: 12, border: `1px solid ${T.color.borde2}`, background: T.color.superficie, color: T.color.tinta2, fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
+      <button onClick={confirmarReapertura} disabled={!motivo.trim() || enviando} style={{
+       flex: 1, height: 48, borderRadius: 12, border: "none", background: T.color.marca, color: "#fff", fontFamily: "inherit", fontSize: 14, fontWeight: 600,
+       cursor: motivo.trim() && !enviando ? "pointer" : "not-allowed", opacity: motivo.trim() && !enviando ? 1 : 0.5,
+      }}>Reabrir PQRS</button>
+     </>) : (
+      <button onClick={() => setReabriendo(true)} style={{
+       flex: 1, height: 48, borderRadius: 12, border: `1px solid ${T.color.borde2}`, background: T.color.superficie,
+       color: T.color.marca, fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer",
+      }}>Reabrir PQRS</button>
+     )
     ) : esAdmin && cerrada ? (
      <button onClick={() => { if (window.confirm("¿Reabrir esta PQRS?")) onReabrir(); }} style={{
       flex: 1, height: 48, borderRadius: 12, border: `1px solid ${T.color.borde2}`, background: T.color.superficie,

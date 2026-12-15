@@ -5845,6 +5845,21 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
  // se escriben cuantas se necesiten mientras la PQRS no este cerrada. Lo que
  // quede escrito al cerrar se guarda primero como observacion.
  const [hayObservaciones, setHayObservaciones] = useState(0);
+ // El cliente interno reabre su PQRS cerrada diciendo el motivo
+ // (docs/pqrs_reabrir_cliente.sql): la base la reabre y deja el motivo en el hilo.
+ const [reabriendo, setReabriendo] = useState(false);
+ const [motivoReabrir, setMotivoReabrir] = useState("");
+ useEffect(() => { setReabriendo(false); setMotivoReabrir(""); }, [modGestion?.id]);
+ const reabrirConMotivo = async (motivo) => {
+  const texto = String(motivo || "").trim();
+  if (!texto) { showToast("Escribe el motivo para reabrir la PQRS", "error"); return false; }
+  const { error } = await supabase.rpc('reabrir_pqrs', { p_id: modGestion.id, p_motivo: texto });
+  if (error) { showToast(mensajeError(error, "la reapertura de la PQRS"), "error"); return false; }
+  showToast("Caso reabierto", "success");
+  setModGestion(null);
+  if (recargar) await recargar();
+  return true;
+ };
  // Abrir una PQRS la marca leida (docs/pqrs_no_leidos.sql); un mensaje que
  // llega mientras esta abierta tambien queda leido.
  useEffect(() => { if (modGestion?.id) onLeida?.(modGestion.id); }, [modGestion?.id]);
@@ -5934,6 +5949,7 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
      pedidos={pedidos || []} conductores={conductores} noRegistrado={noRegistrada(modGestion)} facturaNoRegistrada={facturaNoReg(modGestion)}
      onClose={()=>setModGestion(null)}
      onReabrir={async ()=>{ await cerrar(modGestion.id, yaGestionada(modGestion) || hayObservaciones ? "en_gestion" : "abierta"); setModGestion(null); }}
+     puedeReabrirConMotivo={esCliente} onReabrirConMotivo={reabrirConMotivo}
      onCerrar={cerrarDesdeModal}
      onSoporte={(x)=>abrirArchivoRemoto("pqrs", x.id, "soporte_data", "soporte_nombre", x.soporte_nombre || "soporte", showToast)}
      showToast={showToast}/>
@@ -6170,6 +6186,10 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
       <button onClick={reabrir} style={{ border:"none", background:"transparent", padding:0, cursor:"pointer",
        fontFamily:"inherit", fontSize:13, fontWeight:600, color:T.color.marca }}>Reabrir PQRS</button>
      )}
+     {esCliente && !abiertaG && !reabriendo && (
+      <button onClick={()=>setReabriendo(true)} style={{ border:"none", background:"transparent", padding:0, cursor:"pointer",
+       fontFamily:"inherit", fontSize:13, fontWeight:600, color:T.color.marca }}>Reabrir PQRS</button>
+     )}
     </>}
    >
     <Resumen titulo={modGestion.descripcion} datos={[
@@ -6191,6 +6211,21 @@ export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, r
     <HiloPqrs pqrs={modGestion} usuarioId={user.id} puedeEscribir={escribeG}
      borrador={gestion} setBorrador={setGestion} onCambio={alCambiarHilo}
      onCargado={setHayObservaciones} showToast={showToast} />
+
+    {esCliente && !abiertaG && reabriendo && (
+     <div style={{ display:"flex", flexDirection:"column", gap:10, padding:14, borderRadius:T.radio.tarjeta,
+      border:`1px solid ${T.color.borde}`, background:T.color.superficie2 }}>
+      <AreaTexto label="Motivo para reabrir" obligatorio filas={3} valor={motivoReabrir} onChange={setMotivoReabrir}
+       placeholder="Cuenta por que la PQRS no quedo resuelta..." />
+      <div style={{ display:"flex", justifyContent:"flex-end", gap:8 }}>
+       <button onClick={()=>{ setReabriendo(false); setMotivoReabrir(""); }} style={{ height:36, padding:"0 14px", borderRadius:T.radio.control,
+        border:`1px solid ${T.color.borde2}`, background:T.color.superficie, cursor:"pointer", fontFamily:"inherit", fontSize:13, fontWeight:600, color:T.color.tinta2 }}>Cancelar</button>
+       <button onClick={()=>reabrirConMotivo(motivoReabrir)} disabled={!motivoReabrir.trim()} style={{ height:36, padding:"0 14px", borderRadius:T.radio.control,
+        border:"none", background:T.color.marca, color:"#fff", fontFamily:"inherit", fontSize:13, fontWeight:600,
+        cursor: motivoReabrir.trim() ? "pointer" : "not-allowed", opacity: motivoReabrir.trim() ? 1 : 0.5 }}>Reabrir PQRS</button>
+      </div>
+     </div>
+    )}
 
     {puedeGestionar && abiertaG && (
      <Adjunto label={modGestion.soporte_nombre ? `Soporte de gestión · ${modGestion.soporte_nombre}` : "Soporte de gestión"} nombre=""
