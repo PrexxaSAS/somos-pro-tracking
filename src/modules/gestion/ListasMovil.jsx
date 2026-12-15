@@ -6,6 +6,7 @@ import { T } from '../../design/tokens';
 import { ALTO_BARRA } from '../../design/responsive';
 import { hoyLocal } from '../../utils/fechas';
 import { fechaCorta } from '../pedidos/DetallePedidoMovil';
+import { EtiquetaNoRegistrado } from './ResumenPedidoPqrs';
 import { BuscadorConductor, Pestanas, LineaResumen, ListaVacia } from '../conductor/PantallasConductor';
 
 // Disenios 22 y 24: Devoluciones, Recogidas y PQRS en el celular, para la
@@ -293,7 +294,7 @@ export function EnviosMovil({
 // Central: el motivo es el titulo y el pie dice quien reporto y hace cuanto
 // esta abierta (ambar desde 3 dias). Cliente: la ultima respuesta de la
 // central, que es lo que viene a ver.
-export function TarjetaPqrs({ item, vistaCliente, onAbrir, onEditar, nuevos = 0 }) {
+export function TarjetaPqrs({ item, vistaCliente, onAbrir, onEditar, nuevos = 0, noRegistrado = false, facturaNoReg = false }) {
  const chip = chipPqrs(item.estado);
  const abierta = ["abierta", "en_gestion"].includes(item.estado);
  const dias = diasDesde(item.fecha_creacion);
@@ -313,6 +314,8 @@ export function TarjetaPqrs({ item, vistaCliente, onAbrir, onEditar, nuevos = 0 
    <span style={{ fontSize: 12, color: T.color.tinta3, display: "flex", gap: 12, flexWrap: "wrap" }}>
     <span>Factura <span style={monoChico}>{item.factura || "—"}</span></span>
     <span>Pedido <span style={monoChico}>{item.pedido_ref || "—"}</span></span>
+    {facturaNoReg && <EtiquetaNoRegistrado que="factura" />}
+    {noRegistrado && <EtiquetaNoRegistrado />}
    </span>
    {vistaCliente ? (
     item.respuesta ? (
@@ -342,7 +345,7 @@ export function TarjetaPqrs({ item, vistaCliente, onAbrir, onEditar, nuevos = 0 
 }
 
 // ── Lista de PQRS ───────────────────────────────────────────────────────────
-export function PqrsMovil({ items, vistaCliente, sobre, onAbrir, onNueva, onEditar, noLeidas = {}, pestanaInicial = "abiertas" }) {
+export function PqrsMovil({ items, vistaCliente, sobre, onAbrir, onNueva, onEditar, noLeidas = {}, pestanaInicial = "abiertas", noRegistrada = () => false, facturaNoRegistrada = () => false }) {
  const [busq, setBusq] = useState("");
  // La central las atiende de la mas vieja a la mas nueva; el cliente las ve al reves.
  const [pestana, setPestana] = useState(pestanaInicial);
@@ -391,7 +394,7 @@ export function PqrsMovil({ items, vistaCliente, sobre, onAbrir, onNueva, onEdit
    ) : (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
      {lista.slice(0, tope).map(x => (
-      <TarjetaPqrs key={x.id} item={x} vistaCliente={vistaCliente} onAbrir={onAbrir} onEditar={onEditar} nuevos={noLeidas[x.id]?.cantidad || 0} />
+      <TarjetaPqrs key={x.id} item={x} vistaCliente={vistaCliente} onAbrir={onAbrir} onEditar={onEditar} nuevos={noLeidas[x.id]?.cantidad || 0} noRegistrado={noRegistrada(x)} facturaNoReg={facturaNoRegistrada(x)} />
      ))}
      {lista.length > tope && (
       <button onClick={() => setTope(t => t + 30)} style={{

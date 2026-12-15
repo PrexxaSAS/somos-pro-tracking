@@ -23,6 +23,7 @@ import { NuevoPedidoMovil } from './modules/pedidos/NuevoPedidoMovil';
 import { GestionEnvioMovil } from './modules/gestion/GestionEnvioMovil';
 import { GestionPqrsMovil } from './modules/gestion/GestionPqrsMovil';
 import { HiloPqrs, agregarObservacionPqrs } from './modules/gestion/HiloPqrs';
+import { ResumenPedidoPqrs, EtiquetaNoRegistrado, refsPedidos, pedidoNoRegistrado, pedidoDePqrs, facturasPedidos, facturaNoRegistrada } from './modules/gestion/ResumenPedidoPqrs';
 import { ConteosTransp, BloqueTransp, TarjetaConductorTransp, TarjetaPedidoTransp } from './modules/transportista/TransportistaMovil';
 import { useEsMovil, ALTO_BARRA } from './design/responsive';
 import { LinkCompartir } from './components/share/LinkCompartir';
@@ -5705,7 +5706,7 @@ function ModalDetalleRC({ rec, conductores, ciudades, transportistas = [], paque
 
 // ModuloPQRS 
 
-export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInicial = false, onConsumirNueva, noLeidas = {}, onLeida, filtroInicial = "" }) {
+export function ModuloPQRS({ pqrs, pedidos, conductores = [], showToast, user, recargar, nuevaInicial = false, onConsumirNueva, noLeidas = {}, onLeida, filtroInicial = "" }) {
  const esMovil = useEsMovil();
  const MOTIVOS = [
   "Entrega tarda fuera de tiempo estimado",
@@ -5747,9 +5748,17 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
  const [gestion,  setGestion]  = useState("");
  const [page, setPage] = useState(1);
  const [pageSize, setPageSize] = useState(100);
- const vacio = { factura:"", pedido_ref:"", motivo:"", descripcion:"" };
+ // El pedido se elige de la lista. no_registrado (no se guarda) es la casilla
+ // "El pedido no esta en QTracking": solo con ella se escribe el numero a mano.
+ // factura_no_registrada (tampoco se guarda) es la segunda casilla, "La factura
+ // tampoco esta en QTracking": solo aparece con la primera marcada.
+ const vacio = { factura:"", pedido_ref:"", motivo:"", descripcion:"", no_registrado:false, factura_no_registrada:false };
  const [form, setForm] = useState(vacio);
  const f = k => v => setForm(p=>({...p,[k]:v}));
+ const refsPed = useMemo(() => refsPedidos(pedidos || []), [pedidos]);
+ const noRegistrada = (x) => pedidoNoRegistrado(x, refsPed);
+ const facturasPed = useMemo(() => facturasPedidos(pedidos || []), [pedidos]);
+ const facturaNoReg = (x) => facturaNoRegistrada(x, facturasPed);
 
  const abrirEditarCliente = (p) => {
   setModEditar(p);
@@ -5758,6 +5767,8 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
    pedido_ref: p.pedido_ref||"",
    motivo: p.motivo||"",
    descripcion: p.descripcion||"",
+   no_registrado: noRegistrada(p),
+   factura_no_registrada: noRegistrada(p) && facturaNoReg(p),
   });
  };
 
@@ -5768,8 +5779,31 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
  };
 
  const crear = async () => {
-  if (!form.factura.trim()||!form.pedido_ref.trim()||!form.motivo||!form.descripcion.trim()) {
+  // Pedido y factura se eligen de la lista y deben ser del mismo pedido. La
+  // factura puede quedar vacia solo si el pedido elegido todavia no la tiene.
+  const pedSel = form.no_registrado ? null : pedidoDePqrs({ pedido_ref: form.pedido_ref }, pedidos || []);
+  const sinFactura = Boolean(pedSel) && !String(pedSel.factura || "").trim();
+  if ((!form.factura.trim() && !sinFactura)||!form.pedido_ref.trim()||!form.motivo||!form.descripcion.trim()) {
    showToast("Todos los campos son obligatorios","error"); return;
+  }
+  const refOk = refsPed.has(form.pedido_ref.trim().toLowerCase());
+  if (!form.no_registrado && !refOk) {
+   showToast("Elige el pedido de la lista, o marca que el pedido no esta en QTracking","error"); return;
+  }
+  if (form.no_registrado && refOk) {
+   showToast("Ese pedido si esta en QTracking: desmarca la casilla y eligelo de la lista","error"); return;
+  }
+  // Aunque el pedido no este en QTracking, la factura se elige de la lista;
+  // solo con la segunda casilla se escribe a mano.
+  const facturaOk = facturasPed.has(form.factura.trim().toLowerCase());
+  if (form.no_registrado && !form.factura_no_registrada && !facturaOk) {
+   showToast("Elige la factura de la lista, o marca que la factura tampoco esta en QTracking","error"); return;
+  }
+  if (form.no_registrado && form.factura_no_registrada && facturaOk) {
+   showToast("Esa factura si esta en QTracking: desmarca la casilla y eligela de la lista","error"); return;
+  }
+  if (pedSel && !sinFactura && String(pedSel.factura).trim().toLowerCase() !== form.factura.trim().toLowerCase()) {
+   showToast(`La factura no es la del pedido ${pedSel.id} (${pedSel.factura})`,"error"); return;
   }
   if (modEditar) {
    const cambios = {
@@ -5887,7 +5921,7 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
     items={pqrs.filter(p => !esCliente || [user.nombre, user.user].includes(p.solicitado_por))}
     sobre={esCliente ? (user.nombre || user.user) : "Peticiones, quejas, reclamos y sugerencias"}
     onAbrir={x => { setGestion(""); setModGestion(x); }}
-    onNueva={() => setModNueva(true)} onEditar={abrirEditarCliente} noLeidas={noLeidas} />
+    onNueva={() => setModNueva(true)} onEditar={abrirEditarCliente} noLeidas={noLeidas} noRegistrada={noRegistrada} facturaNoRegistrada={facturaNoReg} />
    {(modNueva||modEditar)&&(
     <FormPqrsMovil form={form} setForm={setForm} pedidos={pedidos || []} motivos={MOTIVOS}
      editando={Boolean(modEditar)} onEnviar={crear} onClose={cerrarFormulario} />
@@ -5897,6 +5931,7 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
      usuarioId={user.id} puedeEscribir={["abierta","en_gestion"].includes(modGestion.estado)}
      borrador={gestion} setBorrador={setGestion} onCambio={alCambiarHilo} onCargado={setHayObservaciones}
      hayObservaciones={hayObservaciones}
+     pedidos={pedidos || []} conductores={conductores} noRegistrado={noRegistrada(modGestion)} facturaNoRegistrada={facturaNoReg(modGestion)}
      onClose={()=>setModGestion(null)}
      onReabrir={async ()=>{ await cerrar(modGestion.id, yaGestionada(modGestion) || hayObservaciones ? "en_gestion" : "abierta"); setModGestion(null); }}
      onCerrar={cerrarDesdeModal}
@@ -5978,8 +6013,14 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
             </div>
            )}
           </td>
-          <td style={td}><span style={mono}>{x.factura || "-"}</span></td>
-          <td style={{ ...td, fontWeight:600, color:T.color.tinta }}>{x.pedido_ref || "-"}</td>
+          <td style={td}>
+           <span style={mono}>{x.factura || "-"}</span>
+           {facturaNoReg(x) && <div style={{ marginTop:4 }}><EtiquetaNoRegistrado que="factura" /></div>}
+          </td>
+          <td style={{ ...td, fontWeight:600, color:T.color.tinta }}>
+           {x.pedido_ref || "-"}
+           {noRegistrada(x) && <div style={{ marginTop:4 }}><EtiquetaNoRegistrado /></div>}
+          </td>
           <td style={{ ...td, maxWidth:260 }}>
            <div style={{ color:T.color.tinta, fontWeight:600, whiteSpace:"pre-line" }}>{x.motivo}</div>
            {x.descripcion && (
@@ -6046,9 +6087,43 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
       <FranjaInfo>Se generara automaticamente el numero de caso PQRS-{new Date().getFullYear()}-XXXX</FranjaInfo>
      )}
      <Fila>
-      <Texto label="N factura" obligatorio mono valor={form.factura} onChange={f("factura")} placeholder="FAC-2200" />
-      <Texto label="N pedido de referencia" obligatorio mono valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="PED-001" />
+      {form.no_registrado ? (<>
+       {form.factura_no_registrada ? (
+        <Texto label="N factura" obligatorio mono valor={form.factura} onChange={f("factura")} placeholder="Numero de la factura" />
+       ) : (
+        <SelectorPedido label="N factura" obligatorio estricto campo="factura" valor={form.factura} pedidos={pedidos || []}
+         placeholder="Busca por factura o cliente" onChange={f("factura")} />
+       )}
+       <Texto label="N pedido de referencia" obligatorio mono valor={form.pedido_ref} onChange={f("pedido_ref")} placeholder="Numero del pedido" />
+      </>) : (() => {
+       // Elegir la factura llena el pedido y al reves: siempre quedan del mismo pedido.
+       const pedSel = (pedidos || []).find(p => String(p.id) === String(form.pedido_ref));
+       const sinFactura = pedSel && !String(pedSel.factura || "").trim();
+       return (<>
+        {sinFactura ? (
+         <Texto label="N factura" mono deshabilitado valor="" onChange={()=>{}} placeholder="El pedido todavia no tiene factura" />
+        ) : (
+         <SelectorPedido label="N factura" obligatorio estricto campo="factura" valor={form.factura} pedidos={pedidos || []}
+          placeholder="Busca por factura, pedido o cliente"
+          onChange={f("factura")}
+          onElegirPedido={p => setForm(x => ({ ...x, pedido_ref: String(p.id) }))} />
+        )}
+        <SelectorPedido label="N pedido de referencia" obligatorio estricto valor={form.pedido_ref} pedidos={pedidos || []}
+         placeholder="Busca por pedido, factura o cliente"
+         onChange={f("pedido_ref")}
+         onElegirPedido={p => setForm(x => ({ ...x, factura: p.factura || "" }))} />
+       </>);
+      })()}
      </Fila>
+     <CasillaNovedad marcada={form.no_registrado} onChange={v => setForm(x => ({ ...x, no_registrado: v, pedido_ref: "",
+      ...(x.factura_no_registrada ? { factura: "", factura_no_registrada: false } : {}) }))}>
+      El pedido no esta en QTracking: escribir el numero del pedido a mano
+     </CasillaNovedad>
+     {form.no_registrado && (
+      <CasillaNovedad marcada={form.factura_no_registrada} onChange={v => setForm(x => ({ ...x, factura_no_registrada: v, factura: "" }))}>
+       La factura tampoco esta en QTracking: escribir el numero de la factura a mano
+      </CasillaNovedad>
+     )}
      <Selector label="Motivo" obligatorio valor={form.motivo} onChange={f("motivo")}
       placeholder="Seleccione el motivo"
       opciones={MOTIVOS.map(m=>({ value:m, label:m }))} />
@@ -6099,13 +6174,19 @@ export function ModuloPQRS({ pqrs, pedidos, showToast, user, recargar, nuevaInic
    >
     <Resumen titulo={modGestion.descripcion} datos={[
      { label:"Tipo", valor:modGestion.motivo },
-     { label:"Factura", valor:modGestion.factura || "-", mono:true },
-     { label:"Pedido", valor:modGestion.pedido_ref || "-", mono:true },
+     { label:"Factura", valor: facturaNoReg(modGestion)
+       ? <span style={{ display:"inline-flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>{modGestion.factura}<EtiquetaNoRegistrado que="factura" /></span>
+       : (modGestion.factura || "-"), mono:true },
+     { label:"Pedido", valor: noRegistrada(modGestion)
+       ? <span style={{ display:"inline-flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>{modGestion.pedido_ref}<EtiquetaNoRegistrado /></span>
+       : (modGestion.pedido_ref || "-"), mono:true },
      { label:"Reportado por", valor:modGestion.solicitado_por || "-" },
      { label:"Fecha", valor:modGestion.fecha_creacion || "-" },
      { label:"Estado", valor:chipG.label },
      ...(gestionadaG ? [{ label:"Gestionado por", valor:[modGestion.gestionado_por, modGestion.fecha_gestion].filter(Boolean).join(" · ") || "-" }] : []),
     ]}/>
+
+    {puedeGestionar && <ResumenPedidoPqrs pqrs={modGestion} pedidos={pedidos || []} conductores={conductores} />}
 
     <HiloPqrs pqrs={modGestion} usuarioId={user.id} puedeEscribir={escribeG}
      borrador={gestion} setBorrador={setGestion} onCambio={alCambiarHilo}
@@ -7019,7 +7100,7 @@ export default function SomosProTracking() {
    case "mi_ubicacion":  return <MiUbicacion user={user} pedidos={pedidos} promesas={promesas}/>;
    case "consultas":   return <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}
     onNuevaPQRS={() => { navegar("pqrs"); setPqrsNueva(true); }}/>;
-   case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} showToast={showToast} user={user} recargar={recargarPqrs}
+   case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} conductores={conductores} showToast={showToast} user={user} recargar={recargarPqrs}
     nuevaInicial={pqrsNueva} onConsumirNueva={() => setPqrsNueva(false)}
     noLeidas={pqrsNoLeidas} onLeida={marcarPqrsLeida} filtroInicial={filtroDe("pqrs")}/>;
    case "devoluciones":  return <ModuloDevoluciones devoluciones={devoluciones} conductores={conductores} ciudades={ciudades} transportistas={transportistas} paqueterias={paqueterias} pedidos={pedidos} showToast={showToast} user={user} recargar={recargarDevoluciones}/>;
