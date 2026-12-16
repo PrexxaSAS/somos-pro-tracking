@@ -3,7 +3,8 @@ import { AlertTriangle, Bell, CalendarDays, ChevronDown, ChevronRight, Search, X
 import { T, tarjeta } from '../../design/tokens';
 import { useEsMovil, ALTO_BARRA } from '../../design/responsive';
 import { ESTADOS_PEDIDO, estadoVisible } from '../../Constants';
-import { hoyLocal, hoyMas } from '../../utils/fechas';
+import { hoyLocal, hoyMas, CAMPOS_FECHA_PEDIDO, diaDePedido, diaEnLimites } from '../../utils/fechas';
+import { FiltroPorFecha } from '../../components/ui/listas';
 import { mapaPromesas, limiteConMapa, fueraDePromesa, enRiesgoDePromesa } from '../../utils/promesa';
 
 // Rangos del filtro de fecha. Se compara contra fecha_creacion del pedido.
@@ -12,6 +13,8 @@ const RANGOS = [
  { id: "30",  label: "Ultimos 30 dias", dias: 30 },
  { id: "90",  label: "Ultimos 90 dias", dias: 90 },
  { id: "todo", label: "Todo el historico", dias: null },
+ // Como en Pedidos: se elige por cual fecha del pedido y el desde/hasta.
+ { id: "rango", label: "Rango de fechas", dias: null },
 ];
 
 // Orden de los estados en la barra apilada y en la leyenda. Cada estado tiene su
@@ -527,6 +530,11 @@ export function Dashboard({
  // El dashboard abre con todo el historico: es la foto completa de la operacion.
  // Los rangos cortos sirven para mirar un periodo, no para ser el punto de partida.
  const [rango, setRango] = useState("todo");
+ const [campoF, setCampoF] = useState("ingreso");
+ const [desdeF, setDesdeF] = useState("");
+ const [hastaF, setHastaF] = useState("");
+ const porRango = rango === "rango";
+ const limitesF = { desde: desdeF || null, hasta: hastaF || null };
  // A quien se esta mirando. Sin foco, la operacion entera; con foco, solo lo
  // de ese cliente, conductor o transportista.
  const [foco, setFoco] = useState(focoInicial);
@@ -546,7 +554,9 @@ export function Dashboard({
   const dias = (RANGOS.find(r => r.id === rango) || RANGOS[3]).dias;
   const desde = dias ? restarDias(dias) : null;
   const suyos = porFoco(pedidos, foco, "pedidos") || [];
-  const enRango = desde
+  const enRango = porRango
+   ? suyos.filter(p => diaEnLimites(diaDePedido(p, campoF), limitesF))
+   : desde
    ? suyos.filter(p => (p.fecha_creacion || p.created_at || "").slice(0, 10) >= desde)
    : suyos;
 
@@ -591,7 +601,7 @@ export function Dashboard({
    enRango, entregados, activos, vencidos, enRiesgo,
    promedio, promesaProm, aTiempo, tarde, pctCumpl, totalCumpl, conteos,
   };
- }, [pedidos, promesas, rango, foco]);
+ }, [pedidos, promesas, rango, foco, campoF, desdeF, hastaF]);
 
  // Las PQRS y las devoluciones del sujeto. Las devoluciones no guardan el
  // cliente: con un cliente enfocado no hay con que filtrarlas, y porFoco
@@ -607,7 +617,10 @@ export function Dashboard({
   if (!recogidasFoco) return null;
   const dias = (RANGOS.find(r => r.id === rango) || RANGOS[3]).dias;
   const desde = dias ? restarDias(dias) : null;
-  const enRango = desde
+  // Con rango de fechas, las recogidas se miden por su fecha de creacion.
+  const enRango = porRango
+   ? recogidasFoco.filter(r => diaEnLimites((r.fecha_creacion || r.created_at || "").slice(0, 10), limitesF))
+   : desde
    ? recogidasFoco.filter(r => (r.fecha_creacion || r.created_at || "").slice(0, 10) >= desde)
    : recogidasFoco;
   return {
@@ -617,7 +630,7 @@ export function Dashboard({
    entregadas: enRango.filter(r => r.estado === "entregado").length,
    novedad: enRango.filter(r => r.estado === "novedad" || r.novedad).length,
   };
- }, [recogidasFoco, rango]);
+ }, [recogidasFoco, rango, desdeF, hastaF]);
 
  const pqrsAbiertas = pqrsFoco.filter(p => p.estado === "abierta").length;
  const pqrsGestion = pqrsFoco.filter(p => p.estado === "en_gestion").length;
@@ -692,6 +705,12 @@ export function Dashboard({
        <Campana avisos={avisos} onIr={irA} />
       </header>
       <SelectorRango rango={rango} setRango={setRango} ancho />
+      {porRango && (
+       <div style={{ overflowX: "auto" }}>
+        <FiltroPorFecha campo={campoF} setCampo={setCampoF} campos={CAMPOS_FECHA_PEDIDO}
+         desde={desdeF} setDesde={setDesdeF} hasta={hastaF} setHasta={setHastaF} />
+       </div>
+      )}
       {foco && <FranjaFoco foco={foco} cuantos={m.enRango.length} onQuitar={() => setFoco(null)} />}
      </>
     ) : (
@@ -706,6 +725,10 @@ export function Dashboard({
        <Buscador pedidos={pedidos} conductores={conductores} transportistas={transportistas}
         onAbrirPedido={abrirPedido} onFoco={setFoco} />
        <SelectorRango rango={rango} setRango={setRango} />
+       {porRango && (
+        <FiltroPorFecha campo={campoF} setCampo={setCampoF} campos={CAMPOS_FECHA_PEDIDO}
+         desde={desdeF} setDesde={setDesdeF} hasta={hastaF} setHasta={setHastaF} />
+       )}
        <Campana avisos={avisos} onIr={irA} />
       </div>
      </header>
