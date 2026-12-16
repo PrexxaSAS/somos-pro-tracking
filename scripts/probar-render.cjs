@@ -584,6 +584,14 @@ if (window.matchMedia("").matches) {
  exigir(consultasM.includes("Cliente Prueba") && consultasM.includes("PQRS") && consultasM.includes("Filtros") && consultasM.includes("En Transito") && consultasM.includes("Con Novedad"), "23 sin cabecera, sin filtros o sin pestanas de estado");
  exigir((consultasM.match(/title="Rastrear"/g) || []).length === rastreables, "23 ofrece Rastrear en pedidos quietos");
  exigir((consultasM.match(/title="Guia"/g) || []).length === enRango.length, "23 sin Guia en cada pedido");
+ // Dashboard del cliente interno: sin la franja de cifras; recogidas y PQRS solo las suyas.
+ const dashCli = renderToString(React.createElement(Dashboard, {
+  cliente: usuarioCliente, pedidos, conductores:[], devoluciones:[], promesas, ciudades:[{ code:"05001", name:"Medellin" }],
+  pqrs:[{ id:"P1", estado:"abierta", solicitado_por: usuarioCliente.nombre }, { id:"P2", estado:"abierta", solicitado_por:"Otro Cliente" }],
+  recogidas:[], setActiveTab(){}, onBuscarPedido(){}, onVerEstado(){},
+ }));
+ exigir(!dashCli.includes("Total pedidos") && dashCli.includes("Cumplimiento") && dashCli.includes("Fuera de promesa"), "dashboard del cliente con franja de cifras o sin tarjetas");
+ exigir(dashCli.includes("PQRS abiertas") || dashCli.includes("Abiertas"), "dashboard del cliente sin PQRS");
  const fDevCli = renderToString(solicitud(FormDevolucionMovil, { form: formDev }));
  const fDevCen = renderToString(solicitud(FormDevolucionMovil, { form: formDev, conTransporte: true }));
  exigir(!fDevCli.includes("Tipo de envio") && fDevCen.includes("Tipo de envio"), "25a: transporte donde no va");
