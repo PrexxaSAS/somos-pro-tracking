@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Camera, ChevronDown, ChevronRight, FileText, MapPin, Paperclip, Search, Send, X } from 'lucide-react';
 import { T } from '../../design/tokens';
 import { HojaCiudades } from '../pedidos/NuevoPedidoMovil';
+import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // Disenio 25: solicitar devolucion, solicitar recogida y nueva PQRS en el
 // celular. Pantalla completa, cabecera fija y una sola accion al pie.
@@ -50,6 +51,7 @@ function Campo({ etiqueta, obligatorio, opcional, ayuda, children }) {
 function Texto({ valor, onChange, placeholder, mono, tipo = "text", modo }) {
  return (
   <input value={valor ?? ""} onChange={e => onChange(e.target.value)} placeholder={placeholder} type={tipo} inputMode={modo}
+   {...(tipo === "date" ? { min: FECHA_MIN, max: FECHA_MAX } : {})}
    style={{ ...entrada, ...(mono ? { fontFamily: T.fuente.mono, fontSize: 14 } : {}) }} />
  );
 }

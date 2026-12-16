@@ -3,7 +3,7 @@ import { ChevronDown, MoreHorizontal, Search, Trash2, X } from 'lucide-react';
 import { T, tarjeta } from '../../design/tokens';
 import { useEsMovil, ALTO_BARRA } from '../../design/responsive';
 import { ESTADOS_PEDIDO } from '../../Constants';
-import { RANGOS_FECHA } from '../../utils/fechas';
+import { RANGOS_FECHA, FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // Piezas compartidas por las pantallas de listado (Pedidos, Conductores, Usuarios).
 // Viven aqui para que las tres se vean y se comporten igual: si cambia el estilo de
@@ -194,9 +194,9 @@ export function FiltroFechas({ rango, setRango, desde, setDesde, hasta, setHasta
    </SelectFiltro>
    {rango === "rango" && (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-     <input type="date" aria-label="Desde" value={desde} max={hasta || undefined} onChange={e => setDesde(e.target.value)} style={caja} />
+     <input type="date" aria-label="Desde" value={desde} min={FECHA_MIN} max={hasta || FECHA_MAX} onChange={e => setDesde(e.target.value)} style={caja} />
      <span style={{ fontSize: 12.5, color: T.color.tinta3 }}>a</span>
-     <input type="date" aria-label="Hasta" value={hasta} min={desde || undefined} onChange={e => setHasta(e.target.value)} style={caja} />
+     <input type="date" aria-label="Hasta" value={hasta} min={desde || FECHA_MIN} max={FECHA_MAX} onChange={e => setHasta(e.target.value)} style={caja} />
     </span>
    )}
   </div>
@@ -231,9 +231,9 @@ export function FiltroPorFecha({ campo, setCampo, campos, desde, setDesde, hasta
     </select>
    </label>
    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "0 10px" }}>
-    <input type="date" aria-label="Desde" value={desde} max={hasta || undefined} onChange={e => setDesde(e.target.value)} style={fecha} />
+    <input type="date" aria-label="Desde" value={desde} min={FECHA_MIN} max={hasta || FECHA_MAX} onChange={e => setDesde(e.target.value)} style={fecha} />
     <span style={{ color: T.color.tinta4, fontSize: 12 }}>→</span>
-    <input type="date" aria-label="Hasta" value={hasta} min={desde || undefined} onChange={e => setHasta(e.target.value)} style={fecha} />
+    <input type="date" aria-label="Hasta" value={hasta} min={desde || FECHA_MIN} max={FECHA_MAX} onChange={e => setHasta(e.target.value)} style={fecha} />
     {(desde || hasta) && (
      <button onClick={() => { setDesde(""); setHasta(""); }} title="Quitar fechas" aria-label="Quitar fechas" style={{
       border: "none", background: "transparent", cursor: "pointer", padding: 0, color: T.color.tinta3, display: "grid", placeItems: "center",

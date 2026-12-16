@@ -4,7 +4,7 @@ import { T } from '../../design/tokens';
 import { ESTADOS_PEDIDO } from '../../Constants';
 import { usePedidoEditable } from './usePedidoEditable';
 import { leerFotos } from '../../utils/images';
-import { hoyLocal } from '../../utils/fechas';
+import { hoyLocal, FECHA_MIN, fechaFueraDeRango } from '../../utils/fechas';
 
 // La entrega que registra el operador, no el conductor: los pedidos de Solo
 // facturar y Cliente recoge nunca salen con nadie, asi que el soporte lo sube
@@ -50,6 +50,7 @@ export function RegistrarEntregaOperador({
  };
 
  const confirmar = async () => {
+  if (fechaFueraDeRango(fecha)) { showToast(`La fecha de entrega no es valida (${fecha}). Debe ser una fecha que exista, con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
   setGuardando(true);
   await e.registrarEntrega({
    fotos: fotos.map(f => ({ data: f.data, nombre: f.nombre })),
@@ -198,7 +199,7 @@ export function RegistrarEntregaOperador({
      <span style={{ fontSize: 13, fontWeight: 600, color: T.color.tinta2 }}>Fecha real de entrega</span>
      <div style={{ position: "relative" }}>
       <Clock size={16} style={{ position: "absolute", left: 14, top: 16, color: T.color.tinta4, pointerEvents: "none" }} />
-      <input type="date" value={fecha} max={hoyISO()} onChange={ev => setFecha(ev.target.value)}
+      <input type="date" value={fecha} min={FECHA_MIN} max={hoyISO()} onChange={ev => setFecha(ev.target.value)}
        style={{ ...entrada, paddingLeft: 40 }}/>
      </div>
      <span style={{ fontSize: 12, color: T.color.tinta4 }}>

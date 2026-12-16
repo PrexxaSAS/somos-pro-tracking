@@ -14,7 +14,7 @@ import {
  ModalForm, ModalGestion, Seccion, FranjaInfo, Resumen, Fila, Texto, Selector, AreaTexto,
  CasillaNovedad,
 } from '../../components/ui/formularios';
-import { hoyLocal, hoyMas, limitesFecha, limitesInstante } from '../../utils/fechas';
+import { hoyLocal, hoyMas, limitesFecha, limitesInstante, FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 import { useEsMovil } from '../../design/responsive';
 
 // ── Colores verdes ─────────────────────────────────────────────────────────────
@@ -2517,7 +2517,7 @@ function SelectorFechaCorte({ valor, onChange }) {
      <X size={14}/>
     </button>
    )}
-   <input ref={ref} type="date" aria-label="Fecha del corte" value={valor} onChange={e=>onChange(e.target.value)}
+   <input ref={ref} type="date" min={FECHA_MIN} max={FECHA_MAX} aria-label="Fecha del corte" value={valor} onChange={e=>onChange(e.target.value)}
     style={{ position:"absolute", left:0, bottom:0, width:"100%", height:0, opacity:0, border:"none", padding:0, pointerEvents:"none" }}/>
   </div>
  );
@@ -2546,7 +2546,7 @@ function LogisticaMovil({sedes,cortes,pedidos,porImprimir,filtroSede,setFiltroSe
    </div>
    <select aria-label="Filtrar sede" value={filtroSede} onChange={e=>setFiltroSede(e.target.value)} style={{maxWidth:105,minWidth:0,border:`1px solid ${T.color.borde2}`,borderRadius:9,background:T.color.superficie,fontSize:12,color:T.color.tinta2}}><option value="">Todas</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select>
   </div>
-  {modoFecha==='fecha'&&<div style={{display:'flex',gap:7}}>{filtroFecha?<input aria-label="Fecha del corte" type="date" value={filtroFecha} onChange={e=>setFiltroFecha(e.target.value)} style={{flex:1,minWidth:0,padding:8,border:`1px solid ${T.color.borde2}`,borderRadius:9}}/>:<button onClick={()=>setFiltroFecha(hoyLocal())} style={{flex:1,minWidth:0,padding:8,border:`1px solid ${T.color.borde2}`,borderRadius:9,background:T.color.superficie,fontFamily:'inherit',fontSize:12,color:T.color.tinta2,textAlign:'left'}}>Todas las fechas</button>}<button aria-label={filtroFecha?'Ver todas las fechas':'Elegir una fecha'} onClick={()=>setFiltroFecha(filtroFecha?'':hoyLocal())} style={{border:`1px solid ${T.color.borde2}`,borderRadius:9,background:filtroFecha?T.color.superficie:T.color.marca,color:filtroFecha?T.color.tinta2:'#fff',fontFamily:'inherit',fontSize:11.5,fontWeight:600,padding:'0 9px',whiteSpace:'nowrap'}}>Todas</button><select aria-label="Estado de impresión" value={filtroImp} onChange={e=>setFiltroImp(e.target.value)} style={{flex:1,minWidth:0,border:`1px solid ${T.color.borde2}`,borderRadius:9}}><option value="no_impreso">Por imprimir</option><option value="impreso">Impresos</option><option value="todos">Todos</option></select></div>}
+  {modoFecha==='fecha'&&<div style={{display:'flex',gap:7}}>{filtroFecha?<input aria-label="Fecha del corte" type="date" min={FECHA_MIN} max={FECHA_MAX} value={filtroFecha} onChange={e=>setFiltroFecha(e.target.value)} style={{flex:1,minWidth:0,padding:8,border:`1px solid ${T.color.borde2}`,borderRadius:9}}/>:<button onClick={()=>setFiltroFecha(hoyLocal())} style={{flex:1,minWidth:0,padding:8,border:`1px solid ${T.color.borde2}`,borderRadius:9,background:T.color.superficie,fontFamily:'inherit',fontSize:12,color:T.color.tinta2,textAlign:'left'}}>Todas las fechas</button>}<button aria-label={filtroFecha?'Ver todas las fechas':'Elegir una fecha'} onClick={()=>setFiltroFecha(filtroFecha?'':hoyLocal())} style={{border:`1px solid ${T.color.borde2}`,borderRadius:9,background:filtroFecha?T.color.superficie:T.color.marca,color:filtroFecha?T.color.tinta2:'#fff',fontFamily:'inherit',fontSize:11.5,fontWeight:600,padding:'0 9px',whiteSpace:'nowrap'}}>Todas</button><select aria-label="Estado de impresión" value={filtroImp} onChange={e=>setFiltroImp(e.target.value)} style={{flex:1,minWidth:0,border:`1px solid ${T.color.borde2}`,borderRadius:9}}><option value="no_impreso">Por imprimir</option><option value="impreso">Impresos</option><option value="todos">Todos</option></select></div>}
   <section><h2 style={{...T.texto.seccion,color:T.color.placeholder,margin:'0 0 7px'}}>Cortes programados</h2>
    {cortes.length===0?<div style={{...tarjeta,padding:18,fontSize:12.5,color:T.color.tinta3}}>No hay cortes para mostrar.</div>:<div style={{display:'flex',gap:7,overflowX:'auto',margin:'0 -16px',padding:'0 16px 3px',scrollbarWidth:'none'}}>{cortes.map(c=>{const imp=impresionDe(c);return <article key={c.id} style={{...tarjeta,minWidth:188,padding:10,flexShrink:0}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:7}}><strong style={{fontSize:17}}>{String(c.hora_corte).slice(0,5)}</strong><span style={{fontSize:10.5,color:imp.completo?T.color.bien:T.color.ojo,background:imp.completo?T.color.bienSuave:T.color.ojoSuave,padding:'3px 6px',borderRadius:20}}>{imp.completo?'● Impreso':'● Sin imprimir'}</span></div>
