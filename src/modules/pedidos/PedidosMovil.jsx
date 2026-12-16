@@ -8,6 +8,7 @@ import { ALTO_BARRA } from '../../design/responsive';
 import { ESTADOS_PEDIDO, FILTROS_PROMESA, estadoVisible } from '../../Constants';
 import { transportePedido, faltantesPedido } from '../../utils/transporte';
 import { CAMPOS_FECHA_PEDIDO, FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
+import { opcionesCiudades } from '../../utils/dane';
 
 // La tabla de pedidos no cabe en un telefono. Cada fila pasa a ser una tarjeta
 // de tres lineas -- numero y estado arriba, cliente en medio, carga y conductor
@@ -84,9 +85,7 @@ export function HojaFiltros({
 
  const cerrar = () => { setDentro(false); setTimeout(onClose, 180); };
 
- const ciudadesUsadas = [...new Set(pedidos.map(p => p.ciudad_codigo).filter(Boolean))]
-  .map(code => [code, (ciudades || []).find(c => c.code === code)?.name || code])
-  .sort((a, b) => a[1].localeCompare(b[1], "es"));
+ const ciudadesUsadas = opcionesCiudades(pedidos, ciudades);
 
  return (
   <div onClick={cerrar} style={{

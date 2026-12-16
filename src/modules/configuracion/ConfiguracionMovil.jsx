@@ -9,23 +9,14 @@ import { HojaCiudades } from '../pedidos/NuevoPedidoMovil';
 import { BuscadorConductor, Pestanas, LineaResumen, ListaVacia, iniciales } from '../conductor/PantallasConductor';
 import { BotonFlotante, Chip } from '../gestion/ListasMovil';
 import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
+import { DEPARTAMENTOS, departamento } from '../../utils/dane';
 
 // Disenio 26: Facturas proveedor, Promesas de servicio, Ciudades / DANE y
 // Resumen transportador en el celular. Cada pantalla dibuja lo que ya calcula
 // su modulo y llama a sus mismas funciones de guardar, borrar e imprimir.
 
-// El departamento sale de los dos primeros digitos del codigo DANE, que es
-// como el DANE numera los municipios. No es un dato guardado: es el codigo.
-export const DEPARTAMENTOS = {
- "05": "Antioquia", "08": "Atlantico", "11": "Bogota D.C.", "13": "Bolivar", "15": "Boyaca",
- "17": "Caldas", "18": "Caqueta", "19": "Cauca", "20": "Cesar", "23": "Cordoba",
- "25": "Cundinamarca", "27": "Choco", "41": "Huila", "44": "La Guajira", "47": "Magdalena",
- "50": "Meta", "52": "Narino", "54": "Norte de Santander", "63": "Quindio", "66": "Risaralda",
- "68": "Santander", "70": "Sucre", "73": "Tolima", "76": "Valle del Cauca", "81": "Arauca",
- "85": "Casanare", "86": "Putumayo", "88": "San Andres", "91": "Amazonas", "94": "Guainia",
- "95": "Guaviare", "97": "Vaupes", "99": "Vichada",
-};
-export const departamento = (code) => DEPARTAMENTOS[String(code || "").padStart(5, "0").slice(0, 2)] || "";
+// El departamento sale del codigo DANE (ver utils/dane).
+export { DEPARTAMENTOS, departamento };
 
 const fmtCOP = (n) => "$ " + Number(n || 0).toLocaleString("es-CO");
 const corta = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
