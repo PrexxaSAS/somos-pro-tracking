@@ -8,6 +8,7 @@ import { fechaCorta } from '../pedidos/DetallePedidoMovil';
 import { HojaCiudades } from '../pedidos/NuevoPedidoMovil';
 import { BuscadorConductor, Pestanas, LineaResumen, ListaVacia, iniciales } from '../conductor/PantallasConductor';
 import { BotonFlotante, Chip } from '../gestion/ListasMovil';
+import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // Disenio 26: Facturas proveedor, Promesas de servicio, Ciudades / DANE y
 // Resumen transportador en el celular. Cada pantalla dibuja lo que ya calcula
@@ -230,9 +231,9 @@ export function FacturasMovil({
      {cerrar => (
       <>
        <Etiqueta>Desde</Etiqueta>
-       <input type="date" value={fechaDesde} onChange={e => setFechaDesde(e.target.value)} style={entrada} />
+       <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={fechaDesde} onChange={e => setFechaDesde(e.target.value)} style={entrada} />
        <Etiqueta>Hasta</Etiqueta>
-       <input type="date" value={fechaHasta} onChange={e => setFechaHasta(e.target.value)} style={entrada} />
+       <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={fechaHasta} onChange={e => setFechaHasta(e.target.value)} style={entrada} />
        <div style={{ display: "flex", gap: 8 }}>
         <button onClick={() => { setFechaDesde(""); setFechaHasta(""); }} style={{ ...botonGrande(false), flex: 1 }}>Limpiar</button>
         <button onClick={cerrar} style={{ ...botonGrande(true), flex: 2 }}>Ver {filtradas.length} {filtradas.length === 1 ? "factura" : "facturas"}</button>
@@ -469,7 +470,7 @@ export function ResumenMovil({ condOpts = [], selCond, setSelCond, cond, fechaHi
      {setFechaHist && (
       <section style={{ ...tarjeta, flexDirection: "row", alignItems: "center", gap: 8 }}>
        <span style={{ fontSize: 12.5, color: T.color.tinta3, flexShrink: 0 }}>Despachados el</span>
-       <input type="date" value={fechaHist} onChange={e => { setFechaHist(e.target.value); setPestana("pedidos"); }} aria-label="Fecha de despacho"
+       <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={fechaHist} onChange={e => { setFechaHist(e.target.value); setPestana("pedidos"); }} aria-label="Fecha de despacho"
         style={{ flex: 1, minWidth: 0, padding: "8px 10px", border: `1px solid ${T.color.borde2}`, borderRadius: T.radio.control, fontSize: 14, fontFamily: "inherit", color: T.color.tinta, background: T.color.superficie }} />
        {fechaHist && <button onClick={() => setFechaHist("")} style={{ border: "none", background: "transparent", color: T.color.marca, fontWeight: 600, fontSize: 13, fontFamily: "inherit", cursor: "pointer", flexShrink: 0 }}>En ruta</button>}
       </section>

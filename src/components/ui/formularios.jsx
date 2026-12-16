@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Camera, Check, ChevronDown, Eye, EyeOff, MessageSquare, X } from 'lucide-react';
 import { T } from '../../design/tokens';
+import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // Piezas de los modulos de creacion, segun docs/systemdesign.md seccion 3.
 // La idea: todos los formularios de creacion se arman con estas cuatro piezas, de
@@ -171,6 +172,7 @@ export function Texto({ label, valor, onChange, placeholder, obligatorio, opcion
     )}
     <input
      type={tipo}
+     {...(tipo === "date" ? { min: FECHA_MIN, max: FECHA_MAX } : {})}
      value={valor}
      onChange={e => onChange(e.target.value)}
      placeholder={placeholder}

@@ -7,6 +7,7 @@ import { T } from '../../design/tokens';
 import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO, OPCIONES_ESTADO_DESPACHO } from '../../Constants';
 import { usePedidoEditable } from './usePedidoEditable';
 import { leerFotos } from '../../utils/images';
+import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // El formulario de escritorio cabe en un modal de 640px; en el celular ocupa la
 // pantalla entera, con cabecera y pie fijos. Los campos suben a 48px para el
@@ -638,7 +639,7 @@ export function EditarPedidoMovil({
     >
      <div style={{ position: "relative" }}>
       <Calendar size={16} style={{ position: "absolute", left: 14, top: 16, color: T.color.tinta4, pointerEvents: "none" }} />
-      <input type="date" value={e.fechaEdit} onChange={ev => e.setFechaEdit(ev.target.value)}
+      <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={e.fechaEdit} onChange={ev => e.setFechaEdit(ev.target.value)}
        disabled={bloqueado}
        style={{ ...entrada, paddingLeft: 40, opacity: bloqueado ? 0.6 : 1 }}/>
      </div>

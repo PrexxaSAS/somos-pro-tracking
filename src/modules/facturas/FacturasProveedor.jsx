@@ -20,7 +20,7 @@ const campoFecha = {
 import { supabase } from '../../supabase';
 import { mensajeError } from '../../utils/errors';
 import { exportarCSVFacturaProveedor } from '../../utils/facturasCsv';
-import { hoyLocal } from '../../utils/fechas';
+import { hoyLocal, FECHA_MIN, FECHA_MAX, fechaFueraDeRango } from '../../utils/fechas';
 import { armarLineasInforme, descargarInformeCSV, exportarInformePDF } from '../../utils/informeFletes';
 import { TIPO_ENVIO, claveGuia } from '../../utils/envioFactura';
 
@@ -49,6 +49,9 @@ export function FacturasProveedor({ facturas, transportistas, pedidos, devolucio
  const crear = async () => {
   if (!form.numero_factura.trim() || !form.transportista_id || !form.fecha_factura || !form.valor_total) {
    showToast("Todos los campos son obligatorios", "error"); return;
+  }
+  if (fechaFueraDeRango(form.fecha_factura)) {
+   showToast(`La fecha de factura no es valida (${form.fecha_factura}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`, "error"); return;
   }
   const valor = parseFloat(form.valor_total);
   if (isNaN(valor) || valor <= 0) { showToast("El valor total debe ser un numero mayor a 0", "error"); return; }
@@ -226,9 +229,9 @@ export function FacturasProveedor({ facturas, transportistas, pedidos, devolucio
      <Buscador valor={busq} onChange={setBusq} placeholder="Buscar factura o transportista" ancho={260}/>
      <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
       <span style={{ fontSize:12.5, color:T.color.tinta3 }}>Desde</span>
-      <input type="date" value={fechaDesde} onChange={e=>setFechaDesde(e.target.value)} style={campoFecha}/>
+      <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={fechaDesde} onChange={e=>setFechaDesde(e.target.value)} style={campoFecha}/>
       <span style={{ fontSize:12.5, color:T.color.tinta3 }}>Hasta</span>
-      <input type="date" value={fechaHasta} onChange={e=>setFechaHasta(e.target.value)} style={campoFecha}/>
+      <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={fechaHasta} onChange={e=>setFechaHasta(e.target.value)} style={campoFecha}/>
       {(fechaDesde || fechaHasta) && (
        <button style={{ ...botonBarra, height:32 }} onClick={()=>{setFechaDesde("");setFechaHasta("");}}>Limpiar</button>
       )}

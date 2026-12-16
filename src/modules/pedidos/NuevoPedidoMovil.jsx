@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { T } from '../../design/tokens';
 import { HojaConductores } from './EditarPedidoMovil';
+import { FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // Crear un pedido pide doce datos, y doce campos seguidos en un telefono se
 // abandonan a la mitad. Se parten en dos: lo que no puede faltar -- numero,
@@ -261,7 +262,7 @@ export function NuevoPedidoMovil({
        <Campo etiqueta="Fecha estimada">
         <div style={{ position: "relative" }}>
          <Calendar size={16} style={{ position: "absolute", left: 12, top: 16, color: T.color.tinta4, pointerEvents: "none" }} />
-         <input type="date" value={form.fecha_estimada} onChange={e => f("fecha_estimada")(e.target.value)}
+         <input type="date" min={FECHA_MIN} max={FECHA_MAX} value={form.fecha_estimada} onChange={e => f("fecha_estimada")(e.target.value)}
           style={{ ...entrada, paddingLeft: 36, fontSize: 14 }}/>
         </div>
        </Campo>

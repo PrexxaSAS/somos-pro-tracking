@@ -52,7 +52,7 @@ import { Conductores } from './modules/conductores/Conductores';
 import { ModuloCartera, ModalDevolverPedido } from './modules/cartera/ModuloCartera';
 import { Usuarios } from './modules/usuarios/Usuarios';
 import logoSrc from '../Logo.png';
-import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido } from './utils/fechas';
+import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango } from './utils/fechas';
 import { mapaPromesas, fueraDePromesa, enRiesgoDePromesa } from './utils/promesa';
 import { EnviosMovil, PqrsMovil, nombreCorto } from './modules/gestion/ListasMovil';
 import { FormDevolucionMovil, FormRecogidaMovil, FormPqrsMovil } from './modules/gestion/SolicitudesMovil';
@@ -1380,6 +1380,13 @@ function ModalCSVPedidos({ onClose, onImportar, ciudades }) {
    if (cajasOriginal && String(cajasOriginal).trim() && Number.isNaN(Number(String(cajasOriginal).replace(",", ".")))) {
     errores.push({ fila, campo:"cajas", mensaje:`Valor "${cajasOriginal}" no es numerico` });
    }
+   // Fechas imposibles (anio de 6 digitos, 1900...): no se suben.
+   [["fecha_estimada", r.fecha_estimada], ["fecha_pedido", r.fecha_pedido]].forEach(([campo, v]) => {
+    // Otros formatos (dd/mm/aaaa) los resuelve la importacion; aqui solo se
+    // frenan las que vienen como aaaa-mm-dd con anio malo o con anios de 5+ digitos.
+    const t = String(v || "").trim();
+    if ((/^\d+-\d{1,2}-\d{1,2}/.test(t) || /\d{5,}/.test(t)) && fechaFueraDeRango(t)) errores.push({ fila, campo, mensaje:`Fecha "${v}" no valida: debe tener anio de 4 digitos entre 2000 y 2999` });
+   });
   });
 
   const ids = [...vistos];
@@ -1745,6 +1752,8 @@ function Pedidos({ pedidos, setPedidos, conductores, ciudades, showToast, paquet
   if (pedidos.find(p => p.id === form.id.trim())) {
    showToast("Ya existe un pedido con ese numero", "error"); return;
   }
+  const malaNuevo = primeraFechaInvalida([["fecha estimada", form.fecha_estimada]]);
+  if (malaNuevo) { showToast(`La ${malaNuevo[0]} no es valida (${malaNuevo[1]}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
   const ciudad = (ciudades || []).find(c => c.code === form.ciudad_codigo);
   const ciudadOrigen = (ciudades || []).find(c => c.code === form.ciudad_origen_codigo);
   const cond = conductoresActivos.find(c => String(c.id) === String(form.conductor_id));
@@ -3679,7 +3688,7 @@ export function ResumenTransportador({ pedidos, conductores, devoluciones = [], 
     <Segmentado valor={fechaHist ? "fecha" : "ruta"} onChange={v => setFechaHist(v === "fecha" ? (fechaHist || hoyLocal()) : "")}
      opciones={[["ruta", "En ruta ahora"], ["fecha", "Despachados el..."]]}/>
     {fechaHist && (
-     <input type="date" value={fechaHist} max={hoyLocal()} onChange={e => setFechaHist(e.target.value || hoyLocal())}
+     <input type="date" value={fechaHist} min={FECHA_MIN} max={hoyLocal()} onChange={e => setFechaHist(e.target.value || hoyLocal())}
       aria-label="Fecha de despacho" style={{ padding:"8px 10px", border:`1px solid ${T.color.borde2}`, borderRadius:T.radio.control, fontSize:13, fontFamily:"inherit", color:T.color.tinta }}/>
     )}
    </section>

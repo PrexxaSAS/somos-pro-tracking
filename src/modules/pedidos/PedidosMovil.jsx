@@ -7,7 +7,7 @@ import { T, tonoFiltroPedido } from '../../design/tokens';
 import { ALTO_BARRA } from '../../design/responsive';
 import { ESTADOS_PEDIDO, FILTROS_PROMESA, estadoVisible } from '../../Constants';
 import { transportePedido, faltantesPedido } from '../../utils/transporte';
-import { CAMPOS_FECHA_PEDIDO } from '../../utils/fechas';
+import { CAMPOS_FECHA_PEDIDO, FECHA_MIN, FECHA_MAX } from '../../utils/fechas';
 
 // La tabla de pedidos no cabe en un telefono. Cada fila pasa a ser una tarjeta
 // de tres lineas -- numero y estado arriba, cliente en medio, carga y conductor
@@ -124,10 +124,10 @@ export function HojaFiltros({
       </select>
      </label>
      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 8 }}>
-       {[["Desde", desde, setDesde, { max: hasta || undefined }], ["Hasta", hasta, setHasta, { min: desde || undefined }]].map(([etq, valor, poner, lim]) => (
+       {[["Desde", desde, setDesde, { max: hasta || FECHA_MAX }], ["Hasta", hasta, setHasta, { min: desde || FECHA_MIN }]].map(([etq, valor, poner, lim]) => (
         <label key={etq} style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5, color: T.color.tinta3, minWidth: 0 }}>
          {etq}
-         <input type="date" value={valor} onChange={e => poner && poner(e.target.value)} {...lim}
+         <input type="date" value={valor} onChange={e => poner && poner(e.target.value)} min={FECHA_MIN} max={FECHA_MAX} {...lim}
           style={{ padding: "9px 10px", border: `1px solid ${T.color.borde2}`, borderRadius: T.radio.control, fontSize: 14, fontFamily: "inherit", color: T.color.tinta, background: T.color.superficie, minWidth: 0 }} />
         </label>
        ))}

@@ -84,3 +84,23 @@ export const limitesInstante = (l) => {
   antesDe: l.hasta ? new Date(medianoche(l.hasta).getTime() + 86400000).toISOString() : null,
  };
 };
+
+// Rango de fechas que acepta la aplicacion: anios de 4 digitos entre 2000 y
+// 2999. Los campos de fecha del navegador dejan escribir anios de hasta 6
+// digitos (un "12" de mas y queda 122026-08-17); con min y max el navegador
+// limita el anio, y al guardar se revisa otra vez con fechaFueraDeRango. La base
+// tiene la misma regla (docs/pedidos_fechas_rango.sql).
+export const FECHA_MIN = "2000-01-01";
+export const FECHA_MAX = "2999-12-31";
+
+// true si hay una fecha y no es aaaa-mm-dd con anio entre 2000 y 2999.
+export const fechaFueraDeRango = (v) => {
+ const s = String(v ?? "").trim();
+ if (!s) return false;
+ if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+ const dia = s.slice(0, 10);
+ return dia < FECHA_MIN || dia > FECHA_MAX;
+};
+
+// Primer campo con fecha imposible, para el aviso: [["Fecha estimada", valor], ...].
+export const primeraFechaInvalida = (pares) => (pares.find(([, v]) => fechaFueraDeRango(v)) || null);

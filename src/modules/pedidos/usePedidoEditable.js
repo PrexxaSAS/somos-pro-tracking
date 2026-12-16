@@ -3,7 +3,7 @@ import { supabase } from '../../supabase';
 import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO } from '../../Constants';
 import { mensajeError } from '../../utils/errors';
 import { numTexto, cargarSoportesPedido } from '../../utils/pedidos';
-import { hoyLocal } from '../../utils/fechas';
+import { hoyLocal, fechaFueraDeRango } from '../../utils/fechas';
 import { limiteDePromesa } from '../../utils/promesa';
 
 // Toda la edicion de un pedido -- el formulario, las reglas de estado y el
@@ -90,6 +90,10 @@ export function usePedidoEditable({
   const marcandoClienteRecoge = estadoDesp === "cliente_recoge" && pedido.estado !== "cliente_recoge";
   if (marcandoClienteRecoge && !tieneSoportes) {
    showToast("Para marcar Cliente Recoge adjunta el soporte de entrega: al subirlo se guardan tambien los datos del formulario","error");
+   return;
+  }
+  if (fechaFueraDeRango(fechaEdit)) {
+   showToast(`La fecha estimada no es valida (${fechaEdit}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`,"error");
    return;
   }
   const c = conductores.find(c=>String(c.id)===String(condId));
