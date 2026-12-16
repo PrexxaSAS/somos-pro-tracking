@@ -53,6 +53,7 @@ import { ModuloCartera, ModalDevolverPedido } from './modules/cartera/ModuloCart
 import { Usuarios } from './modules/usuarios/Usuarios';
 import logoSrc from '../Logo.png';
 import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango, diaExiste } from './utils/fechas';
+import { normalizarDane, opcionesCiudades } from './utils/dane';
 import { mapaPromesas, fueraDePromesa, enRiesgoDePromesa } from './utils/promesa';
 import { EnviosMovil, PqrsMovil, nombreCorto } from './modules/gestion/ListasMovil';
 import { FormDevolucionMovil, FormRecogidaMovil, FormPqrsMovil } from './modules/gestion/SolicitudesMovil';
@@ -757,7 +758,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     pedidoId:  (c[iPedido] || "").trim(),
     factura:  iFactura !== -1 ? c[iFactura] || "" : "",
     paqueteria: iPaq   !== -1 ? c[iPaq]   || "" : "",
-    destino:  iDestino !== -1 ? c[iDestino] || "" : "",
+    destino:  iDestino !== -1 ? normalizarDane(c[iDestino]) : "",
     cajas:   iCajas  !== -1 ? parseInt(c[iCajas])||0 : 0,
     direccion: iDireccion !== -1 ? c[iDireccion] || "" : "",
     fechaRaw,
@@ -1317,9 +1318,9 @@ function ModalCSVPedidos({ onClose, onImportar, ciudades }) {
    hdrs.forEach((h, i) => { original[h] = cols[i] || ""; });
    const obj = {};
    Object.entries(indice).forEach(([campo, i]) => { obj[campo] = cols[i] || ""; });
-   const codigoCiudad = (obj.ciudad_codigo||'').trim();
+   const codigoCiudad = normalizarDane(obj.ciudad_codigo);
    const ciudad = codigoCiudad ? (ciudades||[]).find(c => c.code === codigoCiudad) : null;
-   const ciudadOrigen = (ciudades||[]).find(c => c.code === obj.ciudad_origen_codigo);
+   const ciudadOrigen = (ciudades||[]).find(c => c.code === normalizarDane(obj.ciudad_origen_codigo));
    const esPaq = obj.tipo === "paqueteria";
    return {
     id:      obj.id || `IMP-${Date.now()}-${idx}`,
@@ -1341,7 +1342,7 @@ function ModalCSVPedidos({ onClose, onImportar, ciudades }) {
     empresa_transporte: esTextoSoloFacturar(obj.empresa_transporte) ? null : (obj.empresa_transporte || null),
     paqueteria:  esPaq && !esTextoSoloFacturar(obj.paqueteria) ? obj.paqueteria : null,
     guia_paqueteria: esPaq && !esTextoSoloFacturar(obj.guia_paqueteria) ? obj.guia_paqueteria : null,
-    ciudad_origen_codigo: obj.ciudad_origen_codigo || null,
+    ciudad_origen_codigo: normalizarDane(obj.ciudad_origen_codigo) || null,
     ciudad_origen_nombre: ciudadOrigen?.name || obj.ciudad_origen_nombre || null,
     direccion_origen: obj.direccion_origen || null,
     conductor_id: null, placa: null, nit_proveedor: null,
@@ -2081,9 +2082,7 @@ function Pedidos({ pedidos, setPedidos, conductores, ciudades, showToast, paquet
 
       <select value={ciudadF} onChange={e => { setCiudadF(e.target.value); setPage(1); }} style={selectFiltro}>
        <option value="">Todas las ciudades</option>
-       {[...new Set(pedidos.map(x => x.ciudad_codigo).filter(Boolean))]
-        .map(code => [code, (ciudades || []).find(c => c.code === code)?.name || code])
-        .sort((a,b) => a[1].localeCompare(b[1], "es"))
+       {opcionesCiudades(pedidos, ciudades)
         .map(([code,nombre]) => <option key={code} value={code}>{nombre}</option>)}
       </select>
 
@@ -3810,8 +3809,8 @@ export function Ciudades({ ciudades, pedidos = [], showToast, recargar }) {
 
  const guardar=async()=>{
   if(!form.code.trim()||!form.name.trim()){showToast("Codigo DANE y nombre son obligatorios","error");return;}
-  if(ciudades.find(c=>c.code===form.code.trim())){showToast("Ya existe esa ciudad","error");return;}
-  if(supabase){ await supabase.from('ciudades').upsert({code:form.code.trim(),name:form.name.trim()},{onConflict:'code'}); if(recargar) await recargar(); }
+  if(ciudades.find(c=>c.code===normalizarDane(form.code))){showToast("Ya existe esa ciudad","error");return;}
+  if(supabase){ await supabase.from('ciudades').upsert({code:normalizarDane(form.code),name:form.name.trim()},{onConflict:'code'}); if(recargar) await recargar(); }
   setModNueva(false);setForm({code:"",name:""});
   showToast(" Ciudad registrada","success");
  };
@@ -3845,7 +3844,7 @@ export function Ciudades({ ciudades, pedidos = [], showToast, recargar }) {
   {modCSV&&(
    <ModalCSVCiudades onClose={()=>setModCSV(false)} onImportar={async (nuevas)=>{
     for(const c of nuevas){
-     await supabase.from('ciudades').upsert({code:c.code,name:c.name},{onConflict:'code'});
+     await supabase.from('ciudades').upsert({code:normalizarDane(c.code),name:c.name},{onConflict:'code'});
     }
     setModCSV(false);
     showToast(` ${nuevas.length} ciudad(es) importada(s)`,"success");
@@ -6604,9 +6603,7 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
 
       <select value={ciudadCod} onChange={e => setCiudadCod(e.target.value)} style={selectFiltro}>
        <option value="">Todas las ciudades</option>
-       {[...new Set(pedidos.map(x => x.ciudad_codigo).filter(Boolean))]
-        .map(code => [code, (ciudades || []).find(c => c.code === code)?.name || pedidos.find(x => x.ciudad_codigo === code)?.ciudad_nombre || code])
-        .sort((a,b) => a[1].localeCompare(b[1], "es"))
+       {opcionesCiudades(pedidos, ciudades)
         .map(([code,nombre]) => <option key={code} value={code}>{nombre}</option>)}
       </select>
 
