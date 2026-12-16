@@ -114,6 +114,7 @@ export const MENUS = {
   ],
   cliente: [
     ["Mis solicitudes", [
+      ["dashboard", "Dashboard", BarChart3],
       ["consultas", "Estado pedidos", Box],
       ["devoluciones", "Mis devoluciones", RotateCcw],
       ["recogidas", "Mis recogidas", PackageCheck],

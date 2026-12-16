@@ -16,7 +16,7 @@ const DIRECTAS = 4;  // cuatro destinos fijos; la quinta casilla abre la hoja
 const PRINCIPALES = {
  admin: ["dashboard", "pedidos", "rastreo", "conductores"],
  operador: ["dashboard", "pedidos", "rastreo", "conductores"],
- cliente: ["consultas", "devoluciones", "recogidas", "pqrs"],
+ cliente: ["dashboard", "consultas", "recogidas", "pqrs"],
 };
 
 // En una casilla de ~70px no cabe "Mi ubicacion GPS".

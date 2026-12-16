@@ -6430,13 +6430,14 @@ function MiUbicacion({ user, pedidos = [], promesas = [] }) {
 // pedidos, en que van y con quien. Los indicadores de arriba son tambien el
 // filtro por estado; el rastreo abre el mapa debajo de la fila, en vivo si el
 // conductor tiene el GPS encendido y sobre el destino si no.
-export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], recogidas=[], promesas=[], showToast, onNuevaPQRS, user }) {
+export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], recogidas=[], promesas=[], showToast, onNuevaPQRS, user, busquedaInicial = "", filtroInicial = "" }) {
  const esMovil = useEsMovil();
  const [gpsTick, setGpsTick] = useState(0);
  useEffect(() => { const actualizar = () => setGpsTick(n => n + 1); window.addEventListener('gps-actualizado', actualizar); return () => window.removeEventListener('gps-actualizado', actualizar); }, []);
  useEffect(() => { const t = setInterval(()=>setGpsTick(n=>n+1), 10000); return ()=>clearInterval(t); }, []);
- const [busq, setBusq] = useState("");
- const [filtro, setFiltro] = useState("todos");
+ // Desde el Dashboard del cliente llega con un pedido buscado o un estado puesto.
+ const [busq, setBusq] = useState(busquedaInicial || "");
+ const [filtro, setFiltro] = useState(filtroInicial || "todos");
  const [modMapa, setModMapa] = useState(null);
  const [modGuia, setModGuia] = useState(null);
  const [page, setPage] = useState(1);
@@ -7104,10 +7105,10 @@ export default function SomosProTracking() {
   const sb = supabase;
   const re = cargarTodo;
   switch (tab) {
-   case "dashboard":   return <Dashboard pedidos={pedidos} conductores={conductores} transportistas={transportistas} devoluciones={devoluciones} recogidas={recogidas} pqrs={pqrs} pqrsConMensajes={Object.keys(pqrsNoLeidas).length} promesas={promesas} ciudades={ciudades} setActiveTab={navegar}
+   case "dashboard":   return <Dashboard cliente={user.rol === "cliente" ? user : null} pedidos={pedidos} conductores={conductores} transportistas={transportistas} devoluciones={devoluciones} recogidas={recogidas} pqrs={pqrs} pqrsConMensajes={Object.keys(pqrsNoLeidas).length} promesas={promesas} ciudades={ciudades} setActiveTab={navegar}
     onVerModulo={(destino, filtro) => { navegar(destino); setFiltroModulo({ tab: destino, filtro }); }}
-    onBuscarPedido={(q)=>{ setBusquedaPedidos(q); setEstadoPedidos(""); setTab("pedidos"); }}
-    onVerEstado={(e)=>{ setBusquedaPedidos(""); setEstadoPedidos(e); setTab("pedidos"); }}/>;
+    onBuscarPedido={(q)=>{ setBusquedaPedidos(q); setEstadoPedidos(""); setTab(user.rol === "cliente" ? "consultas" : "pedidos"); }}
+    onVerEstado={(e)=>{ setBusquedaPedidos(""); setEstadoPedidos(e); setTab(user.rol === "cliente" ? "consultas" : "pedidos"); }}/>;
    case "pedidos":    return <Pedidos pedidos={pedidos} setPedidos={setPedidos} conductores={conductores} ciudades={ciudades} showToast={showToast} paqueterias={paqueterias} transportistas={transportistas} promesas={promesas} busquedaInicial={busquedaPedidos} estadoInicial={estadoPedidos} recargar={recargarPedidos} user={user}/>;
    case "rastreo":    return <RastreoGPS pedidos={pedidos} conductores={conductores} ciudades={ciudades}/>;
    case "conductores":  return <Conductores conductores={conductores} pedidos={pedidos} showToast={showToast} transportistas={transportistas} recargar={recargarConductores} puedeEditar={user.rol==="admin"}
@@ -7133,7 +7134,7 @@ export default function SomosProTracking() {
    case "mis_devoluciones": return <MisDevolucionesConductor devoluciones={devoluciones} user={user}/>;
    case "mis_recogidas": return <MisRecogidasConductor recogidas={recogidas} user={user}/>;
    case "mi_ubicacion":  return <MiUbicacion user={user} pedidos={pedidos} promesas={promesas}/>;
-   case "consultas":   return <Consultas pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}
+   case "consultas":   return <Consultas busquedaInicial={busquedaPedidos} filtroInicial={estadoPedidos} pedidos={pedidos} conductores={conductores} ciudades={ciudades} devoluciones={devoluciones} recogidas={recogidas} promesas={promesas} showToast={showToast} user={user}
     onNuevaPQRS={() => { navegar("pqrs"); setPqrsNueva(true); }}/>;
    case "pqrs":      return <ModuloPQRS pqrs={pqrs} pedidos={pedidos} conductores={conductores} showToast={showToast} user={user} recargar={recargarPqrs}
     nuevaInicial={pqrsNueva} onConsumirNueva={() => setPqrsNueva(false)}

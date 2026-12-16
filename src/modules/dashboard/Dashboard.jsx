@@ -513,7 +513,17 @@ export function Dashboard({
  // Con que sujeto abrir. Siempre vacio en la aplicacion; existe para que la
  // prueba pueda dibujar el tablero ya enfocado sin simular la busqueda.
  focoInicial = null,
+ // Cliente interno: el mismo tablero sin la franja de cifras de arriba. Los
+ // pedidos son los mismos que ve logistica (cumplimiento y fuera de promesa
+ // salen de todos); las recogidas y las PQRS son solo las que el radico. Lo
+ // que en logistica lleva a Pedidos aqui lleva a Estado de pedidos.
+ cliente = null,
 }) {
+ if (cliente) {
+  const suyo = (x) => [cliente.nombre, cliente.user].includes(x.solicitado_por);
+  recogidas = recogidas.filter(suyo);
+  pqrs = pqrs.filter(suyo);
+ }
  // El dashboard abre con todo el historico: es la foto completa de la operacion.
  // Los rangos cortos sirven para mirar un periodo, no para ser el punto de partida.
  const [rango, setRango] = useState("todo");
@@ -522,7 +532,7 @@ export function Dashboard({
  const [foco, setFoco] = useState(focoInicial);
  const esMovil = useEsMovil();
 
- const irA = (tab) => { if (setActiveTab) setActiveTab(tab); };
+ const irA = (tab) => { if (setActiveTab) setActiveTab(cliente && tab === "pedidos" ? "consultas" : tab); };
  const abrirPedido = (texto) => {
   if (onBuscarPedido) onBuscarPedido(texto);
   else irA("pedidos");
@@ -689,7 +699,7 @@ export function Dashboard({
       <div>
        <h1 style={{ margin: 0, ...T.texto.titulo }}>Dashboard</h1>
        <p style={{ margin: "4px 0 0", color: T.color.tinta3, fontSize: 13.5 }}>
-        Resumen operativo de seguimiento y entregas
+        {cliente ? "Resumen de pedidos, tus recogidas y tus PQRS" : "Resumen operativo de seguimiento y entregas"}
        </p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -705,7 +715,7 @@ export function Dashboard({
      <FranjaFoco foco={foco} cuantos={m.enRango.length} onQuitar={() => setFoco(null)} />
     )}
 
-    {esMovil ? (
+    {cliente ? null : esMovil ? (
      // En dos columnas las seis cifras se leen de un vistazo sin desplazarse.
      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
       {kpis.map(k => (
