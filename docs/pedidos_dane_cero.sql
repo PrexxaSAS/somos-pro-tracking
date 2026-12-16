@@ -40,13 +40,22 @@ order by 1, 2;
 
 -- PASO 2: corregir. Completa el cero y llena el nombre de la ciudad desde el
 -- catalogo cuando el pedido no lo tiene. Va en una transaccion: si algo falla,
--- no se cambia nada.
+-- no se cambia nada. Correr el bloque completo, desde begin hasta commit.
+--
+-- La mayoria de estos pedidos ya estan entregados, y el trigger
+-- prevent_closed_pedido_changes no deja modificar un pedido entregado. Por eso
+-- se apaga solo mientras dura la correccion y se vuelve a encender antes del
+-- commit (igual que en corregir_pedido_cerrado.sql). Como todo va dentro de la
+-- transaccion, si algo falla el trigger queda encendido como estaba. Solo se
+-- cambia el codigo y el nombre de la ciudad; la auditoria registra el cambio.
 --
 -- Nota: la regla de fechas (pedidos_fechas_en_rango) revisa cada pedido que se
 -- actualiza. Si un pedido de estos tuviera una fecha fuera de rango, el paso
 -- fallaria; en ese caso, corrige primero esa fecha (paso 1 de
 -- pedidos_fechas_rango.sql).
 begin;
+
+alter table public.pedidos disable trigger trg_prevent_closed_pedido_changes;
 
 update public.pedidos p
    set ciudad_codigo = lpad(p.ciudad_codigo, 5, '0'),
@@ -62,6 +71,8 @@ update public.pedidos p
  where p.ciudad_origen_codigo ~ '^\d{1,4}$'
    and c.code = lpad(p.ciudad_origen_codigo, 5, '0');
 
+alter table public.pedidos enable trigger trg_prevent_closed_pedido_changes;
+
 update public.devoluciones d
    set ciudad_codigo = lpad(d.ciudad_codigo, 5, '0')
   from public.ciudades c
@@ -70,7 +81,10 @@ update public.devoluciones d
 
 commit;
 
--- PASO 3: comprobar. Debe salir 0 en las dos columnas (o solo los codigos que
+-- PASO 3: comprobar. Si el paso 2 fallo a la mitad y no estas seguro, revisa
+-- tambien que el trigger quedo encendido (tgenabled = 'O'):
+--   select tgname, tgenabled from pg_trigger where tgname = 'trg_prevent_closed_pedido_changes';
+-- Debe salir 0 en las dos columnas (o solo los codigos que
 -- el paso 1 mostro sin ciudad, que hay que revisar a mano).
 select
   (select count(*) from public.pedidos where ciudad_codigo ~ '^\d{1,4}$') as pedidos_destino_incompletos,
