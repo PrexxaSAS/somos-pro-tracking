@@ -50,7 +50,7 @@ export function RegistrarEntregaOperador({
  };
 
  const confirmar = async () => {
-  if (fechaFueraDeRango(fecha)) { showToast(`La fecha de entrega no es valida (${fecha}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
+  if (fechaFueraDeRango(fecha)) { showToast(`La fecha de entrega no es valida (${fecha}). Debe ser una fecha que exista, con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
   setGuardando(true);
   await e.registrarEntrega({
    fotos: fotos.map(f => ({ data: f.data, nombre: f.nombre })),

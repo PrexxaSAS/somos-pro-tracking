@@ -51,7 +51,7 @@ export function FacturasProveedor({ facturas, transportistas, pedidos, devolucio
    showToast("Todos los campos son obligatorios", "error"); return;
   }
   if (fechaFueraDeRango(form.fecha_factura)) {
-   showToast(`La fecha de factura no es valida (${form.fecha_factura}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`, "error"); return;
+   showToast(`La fecha de factura no es valida (${form.fecha_factura}). Debe ser una fecha que exista, con año de 4 dígitos entre 2000 y 2999.`, "error"); return;
   }
   const valor = parseFloat(form.valor_total);
   if (isNaN(valor) || valor <= 0) { showToast("El valor total debe ser un numero mayor a 0", "error"); return; }

@@ -52,7 +52,7 @@ import { Conductores } from './modules/conductores/Conductores';
 import { ModuloCartera, ModalDevolverPedido } from './modules/cartera/ModuloCartera';
 import { Usuarios } from './modules/usuarios/Usuarios';
 import logoSrc from '../Logo.png';
-import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango } from './utils/fechas';
+import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango, diaExiste } from './utils/fechas';
 import { mapaPromesas, fueraDePromesa, enRiesgoDePromesa } from './utils/promesa';
 import { EnviosMovil, PqrsMovil, nombreCorto } from './modules/gestion/ListasMovil';
 import { FormDevolucionMovil, FormRecogidaMovil, FormPqrsMovil } from './modules/gestion/SolicitudesMovil';
@@ -692,6 +692,8 @@ function parsearFechaCsv(valor) {
  }
  if (!anio || !mes || !dia || mes > 12 || dia > 31) return NaN;
  if (anio < 100) anio += 2000;
+ // 31/02/2026 no existe: antes Date.UTC lo pasaba a 3 de marzo sin avisar.
+ if (!diaExiste(anio, mes, dia)) return NaN;
 
  let ts = Date.UTC(anio, mes - 1, dia);
  if (horaTxt) {
@@ -1330,6 +1332,7 @@ function ModalCSVPedidos({ onClose, onImportar, ciudades }) {
     factura:    obj.factura || "",
     fecha_estimada:obj.fecha_estimada || null,
     fecha_pedido:  fechaIsoCsv(obj.fecha_pedido),
+    _fecha_pedido_texto: obj.fecha_pedido || "",
     // Si el plano trae la hora dentro de la columna Fecha ("12/05/2026 14:30") y no
     // hay columna Hora aparte, se aprovecha esa.
     hora_pedido:   horaCsv(obj.hora_pedido) || horaCsv(String(obj.fecha_pedido || "").split(/[ T]/)[1] || ""),
@@ -1380,12 +1383,18 @@ function ModalCSVPedidos({ onClose, onImportar, ciudades }) {
    if (cajasOriginal && String(cajasOriginal).trim() && Number.isNaN(Number(String(cajasOriginal).replace(",", ".")))) {
     errores.push({ fila, campo:"cajas", mensaje:`Valor "${cajasOriginal}" no es numerico` });
    }
-   // Fechas imposibles (anio de 6 digitos, 1900...): no se suben.
+   // Fecha del pedido que parece fecha pero no existe (31/02/2026, mes 13): el
+   // lector la deja vacia; se avisa en vez de subir la fila sin fecha.
+   const textoFecha = String(r._fecha_pedido_texto || "").trim();
+   if (textoFecha && !r.fecha_pedido && /^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}/.test(textoFecha)) {
+    errores.push({ fila, campo:"fecha_pedido", mensaje:`Fecha "${textoFecha}" no existe: revisa el dia y el mes` });
+   }
+   // Fechas imposibles (anio de 6 digitos, 1900, 30 de febrero...): no se suben.
    [["fecha_estimada", r.fecha_estimada], ["fecha_pedido", r.fecha_pedido]].forEach(([campo, v]) => {
     // Otros formatos (dd/mm/aaaa) los resuelve la importacion; aqui solo se
     // frenan las que vienen como aaaa-mm-dd con anio malo o con anios de 5+ digitos.
     const t = String(v || "").trim();
-    if ((/^\d+-\d{1,2}-\d{1,2}/.test(t) || /\d{5,}/.test(t)) && fechaFueraDeRango(t)) errores.push({ fila, campo, mensaje:`Fecha "${v}" no valida: debe tener anio de 4 digitos entre 2000 y 2999` });
+    if ((/^\d+-\d{1,2}-\d{1,2}/.test(t) || /\d{5,}/.test(t)) && fechaFueraDeRango(t)) errores.push({ fila, campo, mensaje:`Fecha "${v}" no valida: debe existir y tener anio de 4 digitos entre 2000 y 2999` });
    });
   });
 
@@ -1753,7 +1762,7 @@ function Pedidos({ pedidos, setPedidos, conductores, ciudades, showToast, paquet
    showToast("Ya existe un pedido con ese numero", "error"); return;
   }
   const malaNuevo = primeraFechaInvalida([["fecha estimada", form.fecha_estimada]]);
-  if (malaNuevo) { showToast(`La ${malaNuevo[0]} no es valida (${malaNuevo[1]}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
+  if (malaNuevo) { showToast(`La ${malaNuevo[0]} no es valida (${malaNuevo[1]}). Debe ser una fecha que exista, con año de 4 dígitos entre 2000 y 2999.`, "error"); return; }
   const ciudad = (ciudades || []).find(c => c.code === form.ciudad_codigo);
   const ciudadOrigen = (ciudades || []).find(c => c.code === form.ciudad_origen_codigo);
   const cond = conductoresActivos.find(c => String(c.id) === String(form.conductor_id));
@@ -1819,7 +1828,7 @@ function Pedidos({ pedidos, setPedidos, conductores, ciudades, showToast, paquet
 };
 
  const limpiarFilaPedidoCSV = (row) => {
-  const { _csvOriginal, _csvHeaders, ...pedido } = row;
+  const { _csvOriginal, _csvHeaders, _fecha_pedido_texto, ...pedido } = row;
   return pedido;
  };
 

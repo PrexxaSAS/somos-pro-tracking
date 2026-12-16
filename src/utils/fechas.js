@@ -93,11 +93,21 @@ export const limitesInstante = (l) => {
 export const FECHA_MIN = "2000-01-01";
 export const FECHA_MAX = "2999-12-31";
 
-// true si hay una fecha y no es aaaa-mm-dd con anio entre 2000 y 2999.
+// true si el dia existe en el calendario (sin 30 de febrero ni mes 13).
+export const diaExiste = (anio, mes, dia) => {
+ if (!anio || !mes || !dia || mes < 1 || mes > 12 || dia < 1) return false;
+ const d = new Date(Date.UTC(anio, mes - 1, dia));
+ return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+};
+
+// true si hay una fecha y no es valida: tiene que ser aaaa-mm-dd, existir en
+// el calendario y tener anio entre 2000 y 2999.
 export const fechaFueraDeRango = (v) => {
  const s = String(v ?? "").trim();
  if (!s) return false;
- if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+ const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if (!m) return true;
+ if (!diaExiste(Number(m[1]), Number(m[2]), Number(m[3]))) return true;
  const dia = s.slice(0, 10);
  return dia < FECHA_MIN || dia > FECHA_MAX;
 };

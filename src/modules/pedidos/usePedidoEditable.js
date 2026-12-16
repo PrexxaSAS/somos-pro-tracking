@@ -93,7 +93,7 @@ export function usePedidoEditable({
    return;
   }
   if (fechaFueraDeRango(fechaEdit)) {
-   showToast(`La fecha estimada no es valida (${fechaEdit}). Debe ser una fecha con año de 4 dígitos entre 2000 y 2999.`,"error");
+   showToast(`La fecha estimada no es valida (${fechaEdit}). Debe ser una fecha que exista, con año de 4 dígitos entre 2000 y 2999.`,"error");
    return;
   }
   const c = conductores.find(c=>String(c.id)===String(condId));
