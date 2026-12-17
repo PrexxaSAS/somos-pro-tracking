@@ -746,12 +746,16 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
   const iCajas  = col("total_cajas","cajas");
   const iDireccion = col("direccion_destino","direccion");
   const iFecha  = col("fecha_elaboracion","elaboracion","fecha_documento","fecha_doc","fecha");
+  const iOrigen  = col("dane_origen");
+  const iEntrega = col("fecha_entrega","fecha_real");
+  // Sin Fecha Elaboracion, el respaldo "fecha" no debe tomar la columna de entrega.
+  const iFechaElab = iFecha === iEntrega ? -1 : iFecha;
 
   if (iGuia === -1 || iEstado === -1 || iPedido === -1)
    throw new Error(`Columnas requeridias no encontradias. Necesitas: Guia, Estado_Pro, Pedido_Pro. Detectadias: ${hdrsRaw.join(", ")}`);
 
   return filas.slice(1).map(c => {
-   const fechaRaw = iFecha !== -1 ? c[iFecha] || "" : "";
+   const fechaRaw = iFechaElab !== -1 ? c[iFechaElab] || "" : "";
    return {
     guia:    c[iGuia]  || "",
     estadoRaw: c[iEstado] || "",
@@ -763,6 +767,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     direccion: iDireccion !== -1 ? c[iDireccion] || "" : "",
     fechaRaw,
     fechaTs:  parsearFechaCsv(fechaRaw),
+    origen:   iOrigen !== -1 ? normalizarDane(c[iOrigen]) : "",
+    entregaRaw: iEntrega !== -1 ? String(c[iEntrega] || "").trim() : "",
    };
   }).filter(r => r.guia && r.pedidoId);
  };
@@ -824,6 +830,15 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
 
    const pedido  = pedidosPorId.get(r.pedidoId);
    const estadoN  = r.estadoRaw.toLowerCase().includes("entregado") ? "entregado" : "en_transito";
+   // Fecha Entrega del plano = fecha real de entrega. Solo cuenta si la guia viene
+   // entregada; si viene vacia se usa hoy, como antes. Una fecha que no existe, fuera
+   // de rango o futura no se adivina: esa fila no se carga.
+   const fechaEntrega = r.entregaRaw ? fechaIsoCsv(r.entregaRaw) : null;
+   if (estadoN === "entregado" && r.entregaRaw && (!fechaEntrega || fechaFueraDeRango(fechaEntrega) || fechaEntrega > hoy)) {
+    conflictos.push({ pedidoId, filas: filas.length,
+     motivo: `fecha de entrega "${r.entregaRaw}" no es valida${fechaEntrega && fechaEntrega > hoy ? " (es posterior a hoy)" : ""}` });
+    continue;
+   }
    // Se comparan como texto sin espacios: "205022008549" y "205022008549 " son la misma guia.
    const mismaGuia = !!pedido && String(pedido.guia_paqueteria ?? "").trim() === String(r.guia ?? "").trim();
    const estadoCambio = mismaGuia && pedido?.estado !== estadoN;
@@ -832,7 +847,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     (r.destino && esVacio(pedido.ciudad_codigo)) ||
     (r.direccion && esVacio(pedido.direccion)) ||
     (r.cajas > 0 && !(Number(pedido.cajas) > 0)) ||
-    (r.factura && esVacio(pedido.factura))
+    (r.factura && esVacio(pedido.factura)) ||
+    (r.origen && esVacio(pedido.ciudad_origen_codigo))
    );
    lista.push({
     pedidoId:   r.pedidoId,
@@ -843,6 +859,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     estadoActual: pedido?.estado || "",
     paqueteria:  r.paqueteria || pedido?.paqueteria || "",
     destino:   r.destino,
+    origen:   r.origen,
     direccion:  r.direccion,
     factura:   r.factura,
     cajasCsv:   r.cajas,
@@ -850,7 +867,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     guiaActual:  pedido?.guia_paqueteria || "",
     mismaGuia,
     estadoCambio,
-    fechaReal:  estadoN === "entregado" ? hoy : null,
+    fechaReal:  estadoN === "entregado" ? (fechaEntrega || hoy) : null,
+    fechaRealDelPlano: estadoN === "entregado" && !!fechaEntrega,
     fechaCsv:   r.fechaRaw,
     completaDatos,
     resueltoPorFecha,
@@ -871,7 +889,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
    // pedidos antiguos y los reportaria como "No encontrados" sin serlo.
    const pedidosPorId = await buscarPedidosPorId(
     rows.map(r => r.pedidoId),
-    "id,cliente,estado,tipo,paqueteria,guia_paqueteria,fecha_estimada,fecha_real,ciudad_codigo,ciudad_nombre,direccion,cajas,factura"
+    "id,cliente,estado,tipo,paqueteria,guia_paqueteria,fecha_estimada,fecha_real,ciudad_codigo,ciudad_nombre,ciudad_origen_codigo,ciudad_origen_nombre,direccion,cajas,factura"
    );
    const { lista, conflictos, resueltos: resueltosCsv } = procesar(rows, pedidosPorId);
    setMatches(lista);
@@ -909,6 +927,11 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     cambios.ciudad_codigo = m.destino;
     const ciudad = (ciudades||[]).find(c => c.code === m.destino);
     if (ciudad) cambios.ciudad_nombre = ciudad.name;
+   }
+   if (m.origen && esVacio(actual.ciudad_origen_codigo)) {
+    cambios.ciudad_origen_codigo = m.origen;
+    const origen = (ciudades||[]).find(c => c.code === m.origen);
+    if (origen) cambios.ciudad_origen_nombre = origen.name;
    }
    if (m.direccion && esVacio(actual.direccion)) cambios.direccion = m.direccion;
    if (m.factura && esVacio(actual.factura)) cambios.factura = m.factura;
@@ -980,8 +1003,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
      </button>
 
      <EnlacePie icono={<Download size={15} />}
-      onClick={()=>descargarCSV("plantilla_guias.csv", "Guia,Estado_Pro,Pedido_Pro,Fecha_Elaboracion",
-       "205022008549,ENTREGADO,PX000117858,15/07/2026")}>
+      onClick={()=>descargarCSV("plantilla_guias.csv", "Guia,Dane_Origen,Fecha_Elaboracion,Direccion,Total_Cajas,Dane_Destino,Estado_Pro,Pedido_Pro,Factura_Pro,Fecha_Entrega",
+       "205022008549,05001,15/07/2026,CRA 10 # 20-30,2,05088,ENTREGADO,PX000117858,PX12345,17/07/2026")}>
       Descargar plantilla CSV
      </EnlacePie>
 
@@ -1009,6 +1032,18 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
         Pedido_Pro = N de pedido en el sistema
        </span>
       </div>
+      <div style={{ display:"grid", gridTemplateColumns:"90px 1fr", gap:10, alignItems:"start" }}>
+       <span style={{ fontSize:12.5, color:T.color.tinta3, paddingTop:3 }}>Opcionales</span>
+       <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+        {["Dane_Origen","Fecha_Elaboracion","Direccion","Total_Cajas","Dane_Destino","Factura_Pro","Fecha_Entrega"].map(x => (
+         <span key={x} style={{
+          fontFamily:T.fuente.mono, fontSize:11.5, padding:"3px 8px",
+          borderRadius:T.radio.chico, background:T.color.superficie2,
+          border:`1px solid ${T.color.borde}`, color:T.color.tinta3,
+         }}>{x}</span>
+        ))}
+       </div>
+      </div>
      </div>
 
      <FranjaInfo>
@@ -1018,6 +1053,11 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
      <FranjaAviso>
       Si se repite con la <strong>misma guia</strong>, es error del archivo y esa fila no se carga.
      </FranjaAviso>
+     <FranjaInfo>
+      Si la guia viene entregada, <strong>Fecha_Entrega</strong> queda como fecha real de entrega
+      (si viene vacia, se usa la fecha de hoy). Origen, destino, direccion, cajas y factura solo
+      llenan los datos que el pedido tiene vacios.
+     </FranjaInfo>
     </>
    )}
    <input ref={fileRef} type="file" accept=".csv" style={{display:"none"}}
@@ -1047,7 +1087,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     {errores.length > 0 && (
      <div style={{background:"#fef2f2",border:"2px solid #fca5a5",borderRadius:10,padding:"12px 16px"}}>
       <div style={{fontWeight:800,color:"#dc2626",marginBottom:6}}>
-       {errores.length} pedido(s) duplicados en el CSV no se cargaran
+       {errores.length} pedido(s) del CSV no se cargaran
       </div>
       <div style={{maxHeight:120,overflowY:"auto",fontSize:11,color:"#991b1b",fontFamily:"monospace",lineHeight:1.6}}>
        {errores.map(c => (
@@ -1055,7 +1095,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
        ))}
       </div>
       <div style={{fontSize:12,color:"#64748b",marginTop:6}}>
-       Deja una sola fila por Pedido_Pro (o completa la fecha de elaboracion) y vuelve a cargar.
+       Corrige esas filas (una sola fila por Pedido_Pro, con fecha de elaboracion y fecha de entrega validas) y vuelve a cargar.
       </div>
      </div>
     )}
@@ -1155,7 +1195,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
        <table style={{width:"100%",borderCollapse:"collapse"}}>
         <thead style={{position:"sticky",top:0,background:"#f8fafc",zIndex:1}}>
          <tr>
-          {["","No. Pedido","Cliente","Guia nueva","Guia actual","Estado nuevo","Paqueteria"].map(h=>(
+          {["","No. Pedido","Cliente","Guia nueva","Guia actual","Estado nuevo","Fecha entrega","Paqueteria"].map(h=>(
            <th key={h} style={{padding:"8px 12px",textAlign:"left",fontWeight:700,color:"#475569",fontSize:11,whiteSpace:"nowrap"}}>{h}</th>
           ))}
          </tr>
@@ -1192,6 +1232,9 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
               borderRadius:12,padding:"2px 8px",fontWeight:700,fontSize:11}}>
               {m.estadoNuevo==="entregado"?" Entregado":" En Transito"}
              </span>
+            </td>
+            <td style={{padding:"8px 12px",fontFamily:"monospace",fontSize:11,whiteSpace:"nowrap",color:m.fechaRealDelPlano?"#334155":"#94a3b8"}}>
+             {m.fechaReal ? (m.fechaRealDelPlano ? m.fechaReal : `${m.fechaReal} (hoy)`) : ""}
             </td>
             <td style={{padding:"8px 12px",color:"#64748b"}}>{m.paqueteria||""}</td>
            </tr>
