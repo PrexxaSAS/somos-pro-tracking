@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Boxes, FileText, HelpCircle, Image as IconoImagen, MapPin, SlidersHorizontal, Truck } from 'lucide-react';
+import { Boxes, ExternalLink, FileText, HelpCircle, Image as IconoImagen, MapPin, SlidersHorizontal, Truck } from 'lucide-react';
 import { T, tonoFiltroPedido } from '../../design/tokens';
 import { ESTADOS_PEDIDO, FILTROS_PROMESA, estadoVisible } from '../../Constants';
 import { HojaFiltros } from '../pedidos/PedidosMovil';
 import { transportePedido } from '../../utils/transporte';
+import { enlacesDe } from '../../utils/observaciones';
 import { BuscadorConductor, LineaResumen, ListaVacia } from '../conductor/PantallasConductor';
 import { CabeceraLista, Chip, nombreCorto } from '../gestion/ListasMovil';
 
@@ -71,6 +72,10 @@ function TarjetaPedidoCliente({ p, conductor, abierto, onRastrear, onGuia, onSop
      {soportes > 0 && (
       <button onClick={() => onSoportes(p)} title={`Soportes (${soportes})`} style={botonIcono(false)}><IconoImagen size={15} /></button>
      )}
+     {enlacesDe(p.observaciones).map((url, i) => (
+      <a key={url + i} href={url} target="_blank" rel="noopener noreferrer" title="Ver soporte" aria-label="Ver soporte"
+       style={{ ...botonIcono(false), boxSizing: "border-box" }}><ExternalLink size={15} /></a>
+     ))}
      <button onClick={() => onGuia(p)} title="Guia" style={botonIcono(false)}><FileText size={15} /></button>
      {rastreable && (
       <button onClick={() => onRastrear(p)} title={abierto ? "Ocultar mapa" : "Rastrear"} style={botonIcono(true)}><MapPin size={15} /></button>
