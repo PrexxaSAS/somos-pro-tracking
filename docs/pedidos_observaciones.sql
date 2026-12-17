@@ -3,7 +3,7 @@
 --
 -- Aqui llega, desde el plano de guias de paqueteria, el enlace al soporte de
 -- entrega. Tambien lo escriben admin y operador desde la ventana del pedido.
--- El conductor y el transportista lo leen, pero no lo cambian.
+-- El conductor, el transportista y el cliente interno lo leen, pero no lo cambian.
 --
 -- Correr en los DOS proyectos ANTES de usar la version que lo trae: sin esta
 -- columna la aplicacion no puede cargar los pedidos.

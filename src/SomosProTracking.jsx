@@ -54,7 +54,7 @@ import { Usuarios } from './modules/usuarios/Usuarios';
 import logoSrc from '../Logo.png';
 import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango, diaExiste } from './utils/fechas';
 import { normalizarDane, opcionesCiudades } from './utils/dane';
-import { observacionesConPlano } from './utils/observaciones';
+import { observacionesConPlano, estadoConPlano, enlacesDe } from './utils/observaciones';
 import { TextoConEnlaces } from './components/ui/TextoConEnlaces';
 import { mapaPromesas, fueraDePromesa, enRiesgoDePromesa } from './utils/promesa';
 import { EnviosMovil, PqrsMovil, nombreCorto } from './modules/gestion/ListasMovil';
@@ -90,7 +90,7 @@ function esVacio(v) {
 const COLUMNAS_PEDIDOS_CLIENTE = [
  "id","guia_interna","cliente","ciudad_codigo","ciudad_nombre","direccion","cajas",
  "factura","conductor_id","placa","estado","estado_despacho","novedad","fecha_creacion",
- "fecha_estimada","fecha_real","fecha_despacho","fecha_pedido","hora_pedido","tipo","paqueteria","guia_paqueteria","soportes",
+ "fecha_estimada","fecha_real","fecha_despacho","fecha_pedido","hora_pedido","tipo","paqueteria","guia_paqueteria","soportes","observaciones",
  "ciudad_origen_codigo","ciudad_origen_nombre","direccion_origen","created_at","fecha_preparacion",
 ].join(",");
 const COLUMNAS_PEDIDOS = [
@@ -854,7 +854,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
    }
    // Se comparan como texto sin espacios: "205022008549" y "205022008549 " son la misma guia.
    const mismaGuia = !!pedido && String(pedido.guia_paqueteria ?? "").trim() === String(r.guia ?? "").trim();
-   const estadoCambio = mismaGuia && pedido?.estado !== estadoN;
+   const estadoNuevo = estadoConPlano(pedido, estadoN);
+   const estadoCambio = mismaGuia && pedido?.estado !== estadoNuevo;
    // El enlace al soporte es de la guia de esta fila: si el pedido tiene otra guia,
    // solo se escribe cuando esa guia se reemplaza (ver aplicar).
    const observaciones = observacionesConPlano(pedido, r.observaciones);
@@ -872,7 +873,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     guia:     r.guia,
     pedido,
     encontrado:  !!pedido,
-    estadoNuevo: estadoN,
+    estadoNuevo,
+    sigueEntregado: estadoNuevo !== estadoN,
     estadoActual: pedido?.estado || "",
     paqueteria:  r.paqueteria || pedido?.paqueteria || "",
     destino:   r.destino,
@@ -983,8 +985,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
  const completanDatos = encontrados.filter(m => m.yaConGuia && !m.estadoCambio && m.completaDatos && !(sobrescribir && !m.mismaGuia));
  const guiaDiferente = encontrados.filter(m => m.yaConGuia && !m.mismaGuia);
  const sinGuia   = encontrados.filter(m => !m.yaConGuia);
- const obsEnEntregados = encontrados.filter(m => m.observacionesCsv && m.estadoActual === "entregado"
-  && !String(m.pedido?.observaciones || "").includes(m.observacionesCsv));
+ const siguenEntregados = encontrados.filter(m => m.sigueEntregado);
  // Unica regla de que se actualiza, compartida por la tabla, el boton y aplicar().
  function seActualiza(m) {
   return m.encontrado && (!m.yaConGuia || m.estadoCambio || m.completaDatos || (sobrescribir && !m.mismaGuia));
@@ -1079,7 +1080,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
       Si la guia viene entregada, <strong>Fecha_Entrega</strong> queda como fecha real de entrega
       (si viene vacia, se usa la fecha de hoy). Origen, destino, direccion, cajas y factura solo
       llenan los datos que el pedido tiene vacios. En <strong>Observaciones</strong> va el enlace al soporte;
-      los pedidos que ya estaban entregados no se cambian.
+      se guarda aunque el pedido ya este entregado.
      </FranjaInfo>
     </>
    )}
@@ -1270,9 +1271,9 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
        </table>
       </div>
 
-      {obsEnEntregados.length>0&&(
+      {siguenEntregados.length>0&&(
        <div style={{background:"#fffbeb",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#92400e"}}>
-        <strong>{obsEnEntregados.length} pedido(s) ya estaban entregados</strong>: sus observaciones no se van a guardar.
+        <strong>{siguenEntregados.length} pedido(s) ya estaban entregados</strong> y el plano los trae sin entregar: siguen como entregados.
        </div>
       )}
 
@@ -6759,6 +6760,12 @@ export function Consultas({ pedidos, conductores, ciudades, devoluciones=[], rec
              {soportes.length > 0 && (
               <button style={{ ...botonBarra, padding:"6px 12px", fontSize:13 }} onClick={()=>verPDFSoportes(p, showToast)}>Soportes ({soportes.length})</button>
              )}
+             {enlacesDe(p.observaciones).map((url, i, todos) => (
+              <a key={url + i} href={url} target="_blank" rel="noopener noreferrer" title={url}
+               style={{ ...botonBarra, padding:"6px 12px", fontSize:13, textDecoration:"none" }}>
+               Ver soporte{todos.length > 1 ? ` ${i + 1}` : ""}
+              </a>
+             ))}
              <button onClick={()=>setModMapa(abierto ? null : p)} disabled={!rastreable && !abierto} title={rastreable ? "Ver en el mapa" : "Solo los pedidos en transito se rastrean"} style={{
               ...botonBarra, padding:"6px 12px", fontSize:13,
               color: rastreable ? T.color.marca : T.color.tinta4,
