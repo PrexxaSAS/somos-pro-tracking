@@ -8,6 +8,7 @@ import { ESTADOS_PEDIDO, ESTADOS_SIN_DESPACHO, estadoVisible } from '../../Const
 import { transportePedido } from '../../utils/transporte';
 import { hoyLocal } from '../../utils/fechas';
 import { limitePromesa } from '../../utils/promesa';
+import { TextoConEnlaces } from '../../components/ui/TextoConEnlaces';
 
 // El detalle de escritorio es un formulario de veinte campos. En el celular se
 // lee antes de editarse: esta vista muestra el pedido por bloques y deja una
@@ -319,6 +320,7 @@ export function DetallePedidoMovil({
       mono={!!pedido.factura}
      />
      {pedido.notas && <Fila etiqueta="Notas" valor={pedido.notas} />}
+     {pedido.observaciones && <Fila etiqueta="Observaciones" valor={<TextoConEnlaces texto={pedido.observaciones} />} />}
     </Bloque>
 
     {esPaqueteria && (

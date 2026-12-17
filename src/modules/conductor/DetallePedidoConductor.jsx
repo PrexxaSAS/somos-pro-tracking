@@ -9,6 +9,7 @@ import { leerFotos } from '../../utils/images';
 import { Bloque, Fila, fechaCorta, sumarDias } from '../pedidos/DetallePedidoMovil';
 import { abrirEnMapa } from './PantallasConductor';
 import { limitePromesa } from '../../utils/promesa';
+import { TextoConEnlaces } from '../../components/ui/TextoConEnlaces';
 
 // Disenio 18: el detalle del pedido para quien lo va a entregar. Pantalla
 // completa, no modal. Cabecera fija con volver y el numero de parada, pie fijo
@@ -139,6 +140,7 @@ export function DetallePedidoConductor({
      <Fila etiqueta="Cajas" valor={pedido.cajas ? String(pedido.cajas) : "Sin registrar"} falta={!pedido.cajas} />
      <Fila etiqueta="Factura" valor={pedido.factura || "Sin factura"} falta={!pedido.factura} mono={!!pedido.factura} />
      {pedido.notas && <Fila etiqueta="Notas" valor={pedido.notas} />}
+     {pedido.observaciones && <Fila etiqueta="Observaciones" valor={<TextoConEnlaces texto={pedido.observaciones} />} />}
     </Bloque>
 
     {/* Soporte: cerrado se lee, abierto se llena. */}

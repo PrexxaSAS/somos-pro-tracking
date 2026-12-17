@@ -54,6 +54,8 @@ import { Usuarios } from './modules/usuarios/Usuarios';
 import logoSrc from '../Logo.png';
 import { hoyLocal, hoyMas, diaLocal, diaEnLimites, CAMPOS_FECHA_PEDIDO, diaDePedido, FECHA_MIN, primeraFechaInvalida, fechaFueraDeRango, diaExiste } from './utils/fechas';
 import { normalizarDane, opcionesCiudades } from './utils/dane';
+import { observacionesConPlano } from './utils/observaciones';
+import { TextoConEnlaces } from './components/ui/TextoConEnlaces';
 import { mapaPromesas, fueraDePromesa, enRiesgoDePromesa } from './utils/promesa';
 import { EnviosMovil, PqrsMovil, nombreCorto } from './modules/gestion/ListasMovil';
 import { FormDevolucionMovil, FormRecogidaMovil, FormPqrsMovil } from './modules/gestion/SolicitudesMovil';
@@ -95,7 +97,7 @@ const COLUMNAS_PEDIDOS = [
  "id","guia_interna","cliente","ciudad_codigo","ciudad_nombre","direccion","cajas",
  "factura","conductor_id","placa","nit_proveedor","estado","estado_despacho","novedad",
  "fecha_creacion","fecha_estimada","fecha_real","fecha_despacho","fecha_pedido","hora_pedido","tipo","empresa_transporte",
- "paqueteria","guia_paqueteria","soportes","notas","ciudad_origen_codigo",
+ "paqueteria","guia_paqueteria","soportes","notas","observaciones","ciudad_origen_codigo",
  "ciudad_origen_nombre","direccion_origen","created_at","fecha_preparacion",
 ].join(",");
 const COLUMNAS_DEVOLUCIONES = [
@@ -403,6 +405,8 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
   conductoresOpciones,
   guardar,
   cambiosPendientesDelFormulario,
+  observacionesEdit,
+  setObservacionesEdit,
   adjuntarFotos,
   caPrev,
  } = usePedidoEditable({
@@ -467,6 +471,9 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
      </div>
     )}
     {pedido.notas && <FranjaAviso etiqueta="Notas">{pedido.notas}</FranjaAviso>}
+    {pedido.observaciones && (
+     <FranjaAviso etiqueta="Observaciones"><TextoConEnlaces texto={pedido.observaciones} /></FranjaAviso>
+    )}
     {pedido.tipo === "paqueteria" && pedido.guia_paqueteria && (
      <FranjaInfo>{pedido.paqueteria} · guia {pedido.guia_paqueteria}</FranjaInfo>
     )}
@@ -517,6 +524,10 @@ export function ModalDetalle({ pedido, conductores, ciudades, transportistas, pa
      </Fila>
      <Texto label="Fecha estimada" tipo="date" valor={fechaEdit} onChange={setFechaEdit}
       deshabilitado={pedidoBloqueadoEdicion} style={{ maxWidth:"50%" }} />
+     {!pedidoBloqueadoEdicion && (
+      <AreaTexto label="Observaciones" opcional filas={2} valor={observacionesEdit} onChange={setObservacionesEdit}
+       placeholder="Comentarios o enlace al soporte (https://...)" />
+     )}
     </>
    )}
 
@@ -748,6 +759,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
   const iFecha  = col("fecha_elaboracion","elaboracion","fecha_documento","fecha_doc","fecha");
   const iOrigen  = col("dane_origen");
   const iEntrega = col("fecha_entrega","fecha_real");
+  const iObs   = col("observacion","link_soporte");
   // Sin Fecha Elaboracion, el respaldo "fecha" no debe tomar la columna de entrega.
   const iFechaElab = iFecha === iEntrega ? -1 : iFecha;
 
@@ -769,6 +781,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     fechaTs:  parsearFechaCsv(fechaRaw),
     origen:   iOrigen !== -1 ? normalizarDane(c[iOrigen]) : "",
     entregaRaw: iEntrega !== -1 ? String(c[iEntrega] || "").trim() : "",
+    observaciones: iObs !== -1 ? String(c[iObs] || "").trim() : "",
    };
   }).filter(r => r.guia && r.pedidoId);
  };
@@ -842,8 +855,12 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
    // Se comparan como texto sin espacios: "205022008549" y "205022008549 " son la misma guia.
    const mismaGuia = !!pedido && String(pedido.guia_paqueteria ?? "").trim() === String(r.guia ?? "").trim();
    const estadoCambio = mismaGuia && pedido?.estado !== estadoN;
+   // El enlace al soporte es de la guia de esta fila: si el pedido tiene otra guia,
+   // solo se escribe cuando esa guia se reemplaza (ver aplicar).
+   const observaciones = observacionesConPlano(pedido, r.observaciones);
    // El plano completa datos solo si trae un valor para un campo que el pedido tiene vacio.
    const completaDatos = !!pedido && !!(
+    (observaciones && mismaGuia) ||
     (r.destino && esVacio(pedido.ciudad_codigo)) ||
     (r.direccion && esVacio(pedido.direccion)) ||
     (r.cajas > 0 && !(Number(pedido.cajas) > 0)) ||
@@ -870,6 +887,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
     fechaReal:  estadoN === "entregado" ? (fechaEntrega || hoy) : null,
     fechaRealDelPlano: estadoN === "entregado" && !!fechaEntrega,
     fechaCsv:   r.fechaRaw,
+    observaciones,
+    observacionesCsv: r.observaciones,
     completaDatos,
     resueltoPorFecha,
    });
@@ -889,7 +908,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
    // pedidos antiguos y los reportaria como "No encontrados" sin serlo.
    const pedidosPorId = await buscarPedidosPorId(
     rows.map(r => r.pedidoId),
-    "id,cliente,estado,tipo,paqueteria,guia_paqueteria,fecha_estimada,fecha_real,ciudad_codigo,ciudad_nombre,ciudad_origen_codigo,ciudad_origen_nombre,direccion,cajas,factura"
+    "id,cliente,estado,tipo,paqueteria,guia_paqueteria,fecha_estimada,fecha_real,ciudad_codigo,ciudad_nombre,ciudad_origen_codigo,ciudad_origen_nombre,direccion,cajas,factura,observaciones"
    );
    const { lista, conflictos, resueltos: resueltosCsv } = procesar(rows, pedidosPorId);
    setMatches(lista);
@@ -936,6 +955,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
    if (m.direccion && esVacio(actual.direccion)) cambios.direccion = m.direccion;
    if (m.factura && esVacio(actual.factura)) cambios.factura = m.factura;
    if (!soloDatos && m.fechaReal && esVacio(actual.fecha_real)) cambios.fecha_real = m.fechaReal;
+   if (m.observaciones && (!m.yaConGuia || m.mismaGuia || sobrescribir)) cambios.observaciones = m.observaciones;
    if (Object.keys(cambios).length === 0) continue;
 
    const { error } = await supabase.from("pedidos").update(cambios).eq("id", m.pedidoId);
@@ -963,6 +983,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
  const completanDatos = encontrados.filter(m => m.yaConGuia && !m.estadoCambio && m.completaDatos && !(sobrescribir && !m.mismaGuia));
  const guiaDiferente = encontrados.filter(m => m.yaConGuia && !m.mismaGuia);
  const sinGuia   = encontrados.filter(m => !m.yaConGuia);
+ const obsEnEntregados = encontrados.filter(m => m.observacionesCsv && m.estadoActual === "entregado"
+  && !String(m.pedido?.observaciones || "").includes(m.observacionesCsv));
  // Unica regla de que se actualiza, compartida por la tabla, el boton y aplicar().
  function seActualiza(m) {
   return m.encontrado && (!m.yaConGuia || m.estadoCambio || m.completaDatos || (sobrescribir && !m.mismaGuia));
@@ -1003,8 +1025,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
      </button>
 
      <EnlacePie icono={<Download size={15} />}
-      onClick={()=>descargarCSV("plantilla_guias.csv", "Guia,Dane_Origen,Fecha_Elaboracion,Direccion,Total_Cajas,Dane_Destino,Estado_Pro,Pedido_Pro,Factura_Pro,Fecha_Entrega",
-       "205022008549,05001,15/07/2026,CRA 10 # 20-30,2,05088,ENTREGADO,PX000117858,PX12345,17/07/2026")}>
+      onClick={()=>descargarCSV("plantilla_guias.csv", "Guia,Dane_Origen,Fecha_Elaboracion,Direccion,Total_Cajas,Dane_Destino,Estado_Pro,Pedido_Pro,Factura_Pro,Fecha_Entrega,Observaciones",
+       "205022008549,05001,15/07/2026,CRA 10 # 20-30,2,05088,ENTREGADO,PX000117858,PX12345,17/07/2026,https://ejemplo.com/soporte/205022008549")}>
       Descargar plantilla CSV
      </EnlacePie>
 
@@ -1035,7 +1057,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
       <div style={{ display:"grid", gridTemplateColumns:"90px 1fr", gap:10, alignItems:"start" }}>
        <span style={{ fontSize:12.5, color:T.color.tinta3, paddingTop:3 }}>Opcionales</span>
        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
-        {["Dane_Origen","Fecha_Elaboracion","Direccion","Total_Cajas","Dane_Destino","Factura_Pro","Fecha_Entrega"].map(x => (
+        {["Dane_Origen","Fecha_Elaboracion","Direccion","Total_Cajas","Dane_Destino","Factura_Pro","Fecha_Entrega","Observaciones"].map(x => (
          <span key={x} style={{
           fontFamily:T.fuente.mono, fontSize:11.5, padding:"3px 8px",
           borderRadius:T.radio.chico, background:T.color.superficie2,
@@ -1056,7 +1078,8 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
      <FranjaInfo>
       Si la guia viene entregada, <strong>Fecha_Entrega</strong> queda como fecha real de entrega
       (si viene vacia, se usa la fecha de hoy). Origen, destino, direccion, cajas y factura solo
-      llenan los datos que el pedido tiene vacios.
+      llenan los datos que el pedido tiene vacios. En <strong>Observaciones</strong> va el enlace al soporte;
+      los pedidos que ya estaban entregados no se cambian.
      </FranjaInfo>
     </>
    )}
@@ -1195,7 +1218,7 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
        <table style={{width:"100%",borderCollapse:"collapse"}}>
         <thead style={{position:"sticky",top:0,background:"#f8fafc",zIndex:1}}>
          <tr>
-          {["","No. Pedido","Cliente","Guia nueva","Guia actual","Estado nuevo","Fecha entrega","Paqueteria"].map(h=>(
+          {["","No. Pedido","Cliente","Guia nueva","Guia actual","Estado nuevo","Fecha entrega","Paqueteria","Observaciones"].map(h=>(
            <th key={h} style={{padding:"8px 12px",textAlign:"left",fontWeight:700,color:"#475569",fontSize:11,whiteSpace:"nowrap"}}>{h}</th>
           ))}
          </tr>
@@ -1237,12 +1260,21 @@ function ModalCSVGuias({ onClose, pedidos, ciudades = [], showToast, recargar })
              {m.fechaReal ? (m.fechaRealDelPlano ? m.fechaReal : `${m.fechaReal} (hoy)`) : ""}
             </td>
             <td style={{padding:"8px 12px",color:"#64748b"}}>{m.paqueteria||""}</td>
+            <td title={m.observacionesCsv} style={{padding:"8px 12px",color:"#64748b",fontSize:11,maxWidth:180,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+             {m.observacionesCsv}
+            </td>
            </tr>
           );
          })}
         </tbody>
        </table>
       </div>
+
+      {obsEnEntregados.length>0&&(
+       <div style={{background:"#fffbeb",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#92400e"}}>
+        <strong>{obsEnEntregados.length} pedido(s) ya estaban entregados</strong>: sus observaciones no se van a guardar.
+       </div>
+      )}
 
       {noEncontrados.length>0&&(
        <div style={{background:"#fffbeb",borderRadius:10,padding:"10px 14px",fontSize:12,color:"#92400e"}}>

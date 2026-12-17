@@ -30,6 +30,7 @@ export function usePedidoEditable({
  const [fechaEdit,  setFechaEdit]  = useState(pedido.fecha_estimada||"");
  const [ciudadEdit, setCiudadEdit] = useState(pedido.ciudad_codigo||"");
  const [notasEdit, setNotasEdit] = useState(pedido.notas||"");
+ const [observacionesEdit, setObservacionesEdit] = useState(pedido.observaciones||"");
  const [empTrans,  setEmpTrans]  = useState(pedido.empresa_transporte||"");
  const [paqModal,  setPaqModal]  = useState(pedido.paqueteria||"");
  const [guiaPaq,  setGuiaPaq]  = useState(pedido.guia_paqueteria||"");
@@ -122,6 +123,9 @@ export function usePedidoEditable({
    ciudad_nombre: ciudad?.name||pedido.ciudad_nombre||"",
    fecha_estimada: fechaEdit||pedido.fecha_estimada||null,
    notas: notasEdit,
+   // Solo si cambio: las escriben admin y operador (docs/pedidos_observaciones.sql).
+   ...(observacionesEdit.trim() !== (pedido.observaciones || "").trim()
+    ? { observaciones: observacionesEdit.trim() || null } : {}),
   };
   if (canBasicEdit && pedidoCerrado && tieneSoportes) {
    cambiosBase.estado = novedad ? "novedad" : "entregado";
@@ -348,6 +352,8 @@ export function usePedidoEditable({
   setCiudadEdit,
   notasEdit,
   setNotasEdit,
+  observacionesEdit,
+  setObservacionesEdit,
   empTrans,
   setEmpTrans,
   paqModal,

@@ -761,6 +761,15 @@ export function EditarPedidoMovil({
        fontSize: 14, lineHeight: 1.5, resize: "vertical", opacity: bloqueado ? 0.6 : 1,
       }}/>
     </Campo>
+
+    <Campo etiqueta="Observaciones" opcional>
+     <textarea value={e.observacionesEdit} onChange={ev => e.setObservacionesEdit(ev.target.value)}
+      placeholder="Comentarios o enlace al soporte (https://...)" rows={2} disabled={bloqueado}
+      style={{
+       ...entrada, height: "auto", minHeight: 60, padding: "12px 14px",
+       fontSize: 14, lineHeight: 1.5, resize: "vertical", opacity: bloqueado ? 0.6 : 1,
+      }}/>
+    </Campo>
    </div>
 
    <footer style={{
