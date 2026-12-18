@@ -4977,7 +4977,16 @@ export function ModuloDevoluciones({ devoluciones, conductores, ciudades, transp
   const { data: creada, error: devErr } = await supabase.from('devoluciones').insert(nueva).select("id,guia").single();
   if (devErr) { showToast(mensajeError(devErr, "la devolucion"),"error"); return; }
   setModNueva(false); setForm(vacio);
-  showToast(` Devolucion creada Guia: ${creada?.guia || ""}`,"success");
+  // Aviso por correo a los operadores (supabase/functions/enviar-correo-devolucion).
+  // Si no sale, la devolucion igual queda creada: se dice en el mismo aviso.
+  let avisoCorreo = "";
+  try {
+   const { data: env, error: envErr } = await supabase.functions.invoke('enviar-correo-devolucion', { body: { devolucion_id: creada?.id } });
+   if (envErr) avisoCorreo = " · no se pudo avisar por correo";
+   else if (env?.razon === "sin_destinatarios") avisoCorreo = " · ningun operador tiene correo para el aviso";
+   else if (env && !env.enviado && env.razon === "error_smtp") avisoCorreo = " · no se pudo avisar por correo";
+  } catch { avisoCorreo = " · no se pudo avisar por correo"; }
+  showToast(` Devolucion creada Guia: ${creada?.guia || ""}${avisoCorreo}`, avisoCorreo ? "info" : "success");
   if (recargar) await recargar();
  };
 
@@ -6861,9 +6870,9 @@ export default function SomosProTracking() {
   if (!user) return;
   let vista = "";
   try { vista = new URLSearchParams(window.location.search).get("vista") || ""; } catch { vista = ""; }
-  if (vista !== "devueltos" && vista !== "recogidas") return;
-  // ?vista=recogidas viene del correo de recogida nueva.
-  if (vista === "recogidas") { if (["admin", "operador", "cliente"].includes(user.rol)) setTab("recogidas"); }
+  if (vista !== "devueltos" && vista !== "recogidas" && vista !== "devoluciones") return;
+  // ?vista=recogidas y ?vista=devoluciones vienen de los correos de recogida y devolucion nuevas.
+  if (vista === "recogidas" || vista === "devoluciones") { if (["admin", "operador", "cliente"].includes(user.rol)) setTab(vista); }
   else if (["admin", "operador", "cliente"].includes(user.rol)) setTab("cartera_devueltos");
   try {
    window.history.replaceState({}, "", window.location.pathname);
